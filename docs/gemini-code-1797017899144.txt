@@ -1,0 +1,95 @@
+restaurant-platform/
+├── prisma/                       # Or drizzle/ — Database schema, migrations & seeders
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts                   # Seed menu items, categories, delivery zones, admin user
+├── public/                       # Static assets (restaurant logo, favicon, fallback images)
+├── src/
+│   ├── app/                      # Next.js App Router (Routing & Layout shells ONLY)
+│   │   ├── (auth)/               # Auth pages without storefront navbar/footer
+│   │   │   ├── login/page.tsx
+│   │   │   └── layout.tsx
+│   │   │
+│   │   ├── (storefront)/         # Customer-facing Restaurant Website
+│   │   │   ├── menu/page.tsx
+│   │   │   ├── item/[slug]/page.tsx
+│   │   │   ├── cart/page.tsx
+│   │   │   ├── checkout/page.tsx
+│   │   │   ├── orders/[orderId]/page.tsx  # Live order tracking
+│   │   │   ├── page.tsx          # Restaurant Home / Deals / Hero
+│   │   │   └── layout.tsx        # Storefront Navbar, Cart Drawer, Footer
+│   │   │
+│   │   ├── (admin)/              # Protected Restaurant Admin & Kitchen Dashboard
+│   │   │   └── admin/
+│   │   │       ├── dashboard/page.tsx     # Daily revenue, order volume, top dishes
+│   │   │       ├── orders/page.tsx        # Live KDS (Kitchen Display) & rider assignment
+│   │   │       ├── menu/page.tsx          # Add/edit dishes, variants, stock toggles
+│   │   │       ├── categories/page.tsx    # BBQ, Karahi, Burgers, Deals, Beverages
+│   │   │       ├── delivery-zones/page.tsx # Area-wise delivery fees & min order
+│   │   │       ├── promos/page.tsx        # Discount codes & Ramadan/weekend deals
+│   │   │       ├── settings/page.tsx      # Store open/close toggle, tax/GST, WhatsApp alerts
+│   │   │       └── layout.tsx             # Sidebar, Role Guard (Admin/Manager/Kitchen)
+│   │   │
+│   │   ├── api/                  # External Webhooks & REST endpoints only
+│   │   │   ├── auth/[...all]/route.ts     # Auth handler (BetterAuth / Auth.js)
+│   │   │   ├── webhooks/
+│   │   │   │   ├── payment/route.ts       # JazzCash / EasyPaisa / Safepay / Stripe webhooks
+│   │   │   │   └── whatsapp/route.ts      # Order confirmation bot webhook
+│   │   │   └── upload/route.ts            # Cloudinary / S3 dish image upload
+│   │   │
+│   │   ├── error.tsx             # Global error boundary
+│   │   ├── not-found.tsx         # Custom 404 page
+│   │   ├── layout.tsx            # Root HTML, fonts, theme & toast providers
+│   │   └── globals.css           # Tailwind CSS v4 theme tokens
+│   │
+│   ├── features/                 # Domain-driven business logic (The core of your app)
+│   │   ├── menu/
+│   │   │   ├── components/       # MenuCard, VariantSelector (Half/Full), AdminDishForm
+│   │   │   ├── actions/          # Server Actions: createDish, toggleAvailability
+│   │   │   ├── queries/          # Cached DB reads: getMenuByCategory, getFeaturedDeals
+│   │   │   ├── schemas/          # Zod validation schemas for dishes & add-ons
+│   │   │   └── types/            # MenuItemWithVariants, AddonGroup
+│   │   ├── orders/
+│   │   │   ├── components/       # LiveOrderBoard, OrderReceipt, RiderAssignModal
+│   │   │   ├── actions/          # placeOrder, updateOrderStatus, cancelOrder
+│   │   │   ├── queries/          # getLiveOrders, getCustomerOrderHistory
+│   │   │   ├── schemas/          # Checkout & address validation (area, landmark, phone)
+│   │   │   └── types/
+│   │   ├── cart/
+│   │   │   ├── components/       # CartDrawer, CartItemRow
+│   │   │   ├── store/            # Zustand persisted cart state (with add-ons & notes)
+│   │   │   └── utils/            # Subtotal, delivery fee, tax & promo calculation
+│   │   ├── payments/
+│   │   │   ├── adapters/         # COD, JazzCash, EasyPaisa, Safepay/PayFast wrappers
+│   │   │   └── actions/          # initiatePayment, verifyTransaction
+│   │   └── analytics/
+│   │       ├── components/       # RevenueChart, PeakHoursChart, BestSellersTable
+│   │       └── queries/          # Aggregated SQL/Prisma queries for admin KPIs
+│   │
+│   ├── components/               # Truly shared, domain-agnostic UI components
+│   │   ├── ui/                   # shadcn/ui primitives (button, dialog, table, badge)
+│   │   ├── shared/               # DataTable, ImageUploader, StatusBadge, ConfirmDialog
+│   │   └── providers/            # QueryProvider, ThemeProvider, RealtimeProvider
+│   │
+│   ├── lib/                      # Core infrastructure & third-party SDK singletons
+│   │   ├── db.ts                 # Prisma / Drizzle client singleton
+│   │   ├── auth.ts               # Auth config & RBAC role helpers (ADMIN, STAFF, CUSTOMER)
+│   │   ├── redis.ts              # Upstash Redis (rate limiting & menu caching)
+│   │   ├── whatsapp.ts           # WhatsApp Cloud API / Twilio order alerts
+│   │   ├── storage.ts            # S3 / R2 / Cloudinary client
+│   │   └── utils.ts              # Currency formatter (PKR), date helpers (PKT), cn()
+│   │
+│   ├── config/                   # Static app configuration
+│   │   ├── site.ts               # Restaurant name, helpline, branch hours, social links
+│   │   ├── navigation.ts         # Storefront nav & Admin sidebar links by role
+│   │   └── constants.ts          # Order statuses, payment methods, default tax rates
+│   │
+│   ├── types/                    # Global TypeScript declarations
+│   │   └── index.ts
+│   │
+│   └── proxy.ts                  # Request proxy (Next.js 16 replacement for middleware.ts)
+│
+├── .env.example                  # Template of required environment variables
+├── next.config.ts                # Image domains, security headers, caching rules
+├── package.json
+└── tsconfig.json                 # Strict mode enabled with `@/*` path aliases

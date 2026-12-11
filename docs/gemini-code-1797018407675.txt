@@ -1,0 +1,118 @@
+restaurant-platform/
+├── prisma/
+│   ├── schema.prisma                    # Database models (User, Dish, Variant, Addon, Order, DeliveryZone, Promo)
+│   ├── migrations/                      # Versioned SQL migration history
+│   └── seed.ts                          # Initial seed script (categories, sample dishes, zones, admin user)
+├── prisma.config.ts                     # Prisma v7 configuration (datasource URL, schema & migration paths)
+│
+├── public/
+│   ├── images/                          # Static brand assets (logo, hero banners, placeholder dish image)
+│   └── sounds/
+│       └── new-order.mp3                # Audio chime for incoming kitchen/admin orders
+│
+├── src/
+│   ├── generated/                       # Prisma v7 generated client output (add to .gitignore)
+│   │   └── prisma/
+│   │
+│   ├── app/                             # Next.js App Router (Routing, Layouts & Route Handlers ONLY)
+│   │   ├── (auth)/                      # Auth pages without storefront navbar/footer
+│   │   │   ├── login/page.tsx
+│   │   │   └── layout.tsx
+│   │   │
+│   │   ├── (storefront)/                # Customer-Facing Restaurant Website
+│   │   │   ├── account/
+│   │   │   │   ├── addresses/page.tsx   # Saved delivery addresses & landmarks
+│   │   │   │   └── orders/page.tsx      # Past order history & 1-click reorder
+│   │   │   ├── menu/page.tsx            # Full categorized menu with search & dietary filters
+│   │   │   ├── item/[slug]/page.tsx     # Dish details, portion variants (Half/Full) & add-ons
+│   │   │   ├── cart/page.tsx            # Full-page cart review
+│   │   │   ├── checkout/page.tsx        # Address selection, delivery zone check & payment method
+│   │   │   ├── orders/[orderId]/page.tsx # Live customer order status tracker
+│   │   │   ├── page.tsx                 # Restaurant Home (Hero, Featured Deals, Popular Items)
+│   │   │   └── layout.tsx               # Storefront Navbar, Slide-over Cart Drawer, Footer
+│   │   │
+│   │   ├── (admin)/                     # Protected Restaurant Admin & Kitchen Panel
+│   │   │   └── admin/
+│   │   │       ├── dashboard/page.tsx   # Daily sales KPIs, order volume, top-selling dishes
+│   │   │       ├── orders/page.tsx      # Live Kitchen Display (KDS), status updates & POS printing
+│   │   │       ├── menu/page.tsx        # Create/edit dishes, variants, add-ons & stock toggles
+│   │   │       ├── categories/page.tsx  # Manage categories & display sort order
+│   │   │       ├── delivery-zones/page.tsx # Area-based delivery fees, min order & ETA
+│   │   │       ├── promos/page.tsx      # Discount codes, percentage/flat deals & usage limits
+│   │   │       ├── settings/page.tsx    # Store open/close switch, tax/GST %, WhatsApp alerts
+│   │   │       └── layout.tsx           # Admin Sidebar, Role Guard (ADMIN / KITCHEN / RIDER)
+│   │   │
+│   │   ├── api/                         # External Webhooks, Auth Endpoints & Scheduled Cron Jobs
+│   │   │   ├── auth/[...all]/route.ts   # Auth handler (BetterAuth / Auth.js)
+│   │   │   ├── cron/
+│   │   │   │   ├── expire-unpaid/route.ts   # Auto-cancel unpaid digital orders after timeout
+│   │   │   │   └── daily-summary/route.ts   # End-of-day revenue & order report at closing time
+│   │   │   ├── webhooks/
+│   │   │   │   ├── payment/route.ts     # JazzCash / EasyPaisa / Safepay / Stripe payment callbacks
+│   │   │   │   └── whatsapp/route.ts    # WhatsApp Cloud API delivery & confirmation webhooks
+│   │   │   └── upload/route.ts          # Signed upload endpoint for dish photography (S3 / R2 / Cloudinary)
+│   │   │
+│   │   ├── error.tsx                    # Global runtime error boundary
+│   │   ├── not-found.tsx                # Custom 404 page
+│   │   ├── layout.tsx                   # Root HTML shell, fonts, ThemeProvider & Toaster
+│   │   └── globals.css                  # Tailwind CSS v4 tokens & @media print 80mm receipt rules
+│   │
+│   ├── features/                        # Domain-Driven Business Logic (Core Application Layer)
+│   │   ├── menu/
+│   │   │   ├── actions/                 # Server Actions: createDish, updateDish, toggleStock (invalidates Redis)
+│   │   │   ├── components/              # MenuCard, CategoryTabs, VariantSelector, AdminDishForm
+│   │   │   ├── queries/                 # Upstash-cached Prisma reads: getActiveMenu, getFeaturedDeals
+│   │   │   ├── schemas/                 # Zod validation schemas for dishes, variants & add-on groups
+│   │   │   └── types/                   # MenuItemWithRelations, CategoryWithDishes
+│   │   ├── orders/
+│   │   │   ├── actions/                 # Server Actions: placeOrder, updateOrderStatus, cancelOrder
+│   │   │   ├── components/              # LiveOrderBoard, OrderCard, ThermalReceipt (80mm POS print)
+│   │   │   ├── hooks/                   # useNewOrderAlert (sound notification + live order sync)
+│   │   │   ├── queries/                 # getLiveKitchenOrders, getOrderById
+│   │   │   ├── schemas/                 # Checkout payload & phone/landmark validation schemas
+│   │   │   └── types/                   # OrderWithItems, OrderStatusEnum
+│   │   ├── cart/
+│   │   │   ├── components/              # CartDrawer, CartItemRow, PromoCodeInput
+│   │   │   ├── store/                   # Zustand persisted cart state (handles variants & add-ons)
+│   │   │   └── utils/                   # Subtotal, area delivery fee, tax & promo discount math
+│   │   ├── customers/
+│   │   │   ├── actions/                 # saveCustomerAddress, deleteAddress, verifyPhoneOtp
+│   │   │   ├── components/              # AddressSelector, AddressFormModal
+│   │   │   └── queries/                 # getCustomerAddresses, getCustomerOrderHistory
+│   │   ├── payments/
+│   │   │   ├── actions/                 # initiateDigitalPayment, verifyTransaction
+│   │   │   └── adapters/                # COD, JazzCash, EasyPaisa, Safepay/PayFast gateway wrappers
+│   │   └── analytics/
+│   │       ├── components/              # RevenueChart, PeakHoursChart, BestSellersTable
+│   │       └── queries/                 # Prisma groupBy/aggregate queries for admin dashboard KPIs
+│   │
+│   ├── components/                      # Shared, Domain-Agnostic UI Primitives
+│   │   ├── ui/                          # shadcn/ui components (button, dialog, table, badge, sheet)
+│   │   ├── shared/                      # DataTable, ImageUploader, StatusBadge, ConfirmDialog
+│   │   └── providers/                   # ThemeProvider, RealtimeProvider
+│   │
+│   ├── lib/                             # Infrastructure, Database, Cache & External SDK Singletons
+│   │   ├── db.ts                        # Prisma v7 client + pg/Neon driver adapter singleton
+│   │   ├── redis.ts                     # Upstash Redis REST client singleton
+│   │   ├── ratelimit.ts                 # Upstash Ratelimit limiters (checkout, OTP, login protection)
+│   │   ├── cache-keys.ts                # Centralized Redis key builders, TTLs & invalidation helpers
+│   │   ├── auth.ts                      # Auth server config & RBAC role verification helpers
+│   │   ├── whatsapp.ts                  # WhatsApp Cloud API / Twilio order alert sender
+│   │   ├── storage.ts                   # S3 / Cloudflare R2 / Cloudinary upload helper
+│   │   └── utils.ts                     # formatPKR(), formatPKTDate(), cn()
+│   │
+│   ├── config/                          # Static Restaurant & Navigation Configuration
+│   │   ├── site.ts                      # Restaurant name, helpline, branch timings, social links
+│   │   ├── navigation.ts                # Storefront nav links & role-filtered Admin sidebar items
+│   │   └── constants.ts                 # Order statuses, payment methods, default tax rates
+│   │
+│   ├── types/                           # Global TypeScript types & module augmentations
+│   │   └── index.ts
+│   │
+│   └── proxy.ts                         # Request proxy (Next.js 16 replacement for middleware.ts)
+│
+├── .env                                 # Local secrets (gitignored)
+├── .env.example                         # Required environment variables template
+├── next.config.ts                       # Remote image domains, security headers, caching config
+├── package.json
+└── tsconfig.json                        # Strict TypeScript config with `@/*` path alias
