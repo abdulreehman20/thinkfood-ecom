@@ -2,6 +2,7 @@
 
 import { StarIcon } from "lucide-react";
 import * as React from "react";
+import { GoogleMark } from "@/components/storefront/google-mark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Carousel,
@@ -87,8 +88,9 @@ export function ReviewsCarousel({ reviews, className }: ReviewsCarouselProps) {
               key={review.id}
               className="basis-[88%] pl-3 sm:basis-1/2 sm:pl-4 lg:basis-1/3"
             >
-              <figure className="flex h-full flex-col gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm">
-                <div className="flex items-center gap-3">
+              <figure className="relative flex h-full flex-col gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm">
+                <GoogleMark className="absolute top-4 right-4" />
+                <div className="flex items-center gap-3 pr-16">
                   <Avatar size="lg">
                     <AvatarFallback className="bg-brand-black font-heading text-sm font-bold text-primary">
                       {review.authorInitials}

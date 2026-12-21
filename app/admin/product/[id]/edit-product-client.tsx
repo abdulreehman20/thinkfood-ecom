@@ -1,0 +1,68 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import * as React from "react";
+import { getProductAction } from "@/actions/products";
+import { ProductForm } from "@/components/admin/product-form";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export function EditProductClient() {
+  const params = useParams<{ id: string }>();
+  const [product, setProduct] = React.useState<
+    | {
+        id: string;
+        name: string;
+        description: string;
+        categoryId: string;
+        price: number;
+        discountPercent: number | null;
+        discountLabel: string | null;
+        imageUrl: string;
+        imageKey?: string | null;
+      }
+    | null
+    | undefined
+  >(undefined);
+
+  React.useEffect(() => {
+    void (async () => {
+      const result = await getProductAction(params.id);
+      if (!result.ok) {
+        setProduct(null);
+        return;
+      }
+      setProduct(result.data);
+    })();
+  }, [params.id]);
+
+  if (product === undefined) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-8 text-sm text-muted-foreground">
+        Loading product…
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border bg-muted/40 px-6 text-center">
+        <p className="font-heading text-lg font-extrabold uppercase">
+          Product not found
+        </p>
+        <Link
+          href="/admin/product"
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "font-heading text-xs font-extrabold uppercase",
+          )}
+        >
+          Back to products
+        </Link>
+      </div>
+    );
+  }
+
+  return <ProductForm mode="edit" product={product} />;
+}

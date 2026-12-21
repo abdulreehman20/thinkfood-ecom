@@ -12,13 +12,13 @@ export const mainNav: NavItem[] = [
 
 export const footerWebsiteLinks: NavItem[] = [
   ...mainNav,
-  { label: "Reviews", href: "/reviews" },
+  // { label: "Reviews", href: "/reviews" },
 ];
 
 export const footerLegalLinks: NavItem[] = [
   { label: "FAQs", href: "/faqs" },
-  { label: "Privacy", href: "/privacy" },
-  { label: "Terms", href: "/terms" },
+  { label: "Privacy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms-conditions" },
 ];
 
 export const accountNav: NavItem[] = [{ label: "Orders", href: "/history" }];

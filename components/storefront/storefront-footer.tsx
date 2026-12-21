@@ -8,7 +8,7 @@ export function StorefrontFooter() {
     <footer className="mt-auto bg-brand-black text-white">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-4 lg:px-8 lg:py-16">
         <div className="col-span-2 flex flex-col gap-4 lg:col-span-1">
-          <BrandLogo className="[&_span:last-child]:text-white" />
+          <BrandLogo />
           <p className="max-w-xs text-sm leading-relaxed text-white/70">
             {siteConfig.description}
           </p>
@@ -82,7 +82,7 @@ export function StorefrontFooter() {
                 href={siteConfig.social.instagram}
                 className="underline-offset-2 hover:text-primary hover:underline"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 Instagram
               </a>
@@ -90,17 +90,9 @@ export function StorefrontFooter() {
                 href={siteConfig.social.facebook}
                 className="underline-offset-2 hover:text-primary hover:underline"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 Facebook
-              </a>
-              <a
-                href={siteConfig.social.tiktok}
-                className="underline-offset-2 hover:text-primary hover:underline"
-                target="_blank"
-                rel="noreferrer"
-              >
-                TikTok
               </a>
             </li>
           </ul>

@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ThinkFood
+
+Next.js 16 storefront + admin portal for ThinkFood (Pakistan).
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
+cp .env.example .env
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Auth + Database setup (do this before admin works)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` → `.env` and fill:
+   - `DATABASE_URL` (Postgres)
+   - `BETTER_AUTH_SECRET` (long random string)
+   - `BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL`
+   - Optional: Google OAuth, Neon Object Storage `AWS_*` / `NEON_STORAGE_BUCKET`, admin bootstrap vars
+2. Generate client + apply schema (run when ready — **not** done in the initial backend scaffolding pass):
 
-## Learn More
+```bash
+bunx prisma generate
+bunx prisma migrate dev --name init
+# optional: bunx prisma db seed
+```
 
-To learn more about Next.js, take a look at the following resources:
+3. Bootstrap the **only** admin (works only when zero `ADMIN` users exist):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```ts
+// Call once from a server console / temporary script:
+import { bootstrapAdminAction } from "@/actions/auth";
+await bootstrapAdminAction(); // uses ADMIN_BOOTSTRAP_* env vars
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Or sign up that email as a normal user first, then call `bootstrapAdminAction()` with matching credentials.
 
-## Deploy on Vercel
+Public signup and Google OAuth **never** create admins (`role` is forced to `USER`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Architecture
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Layer | Role |
+|---|---|
+| `actions/*` | `"use server"`, authz, zod, revalidate |
+| `repositories/*` | Prisma queries only |
+| `lib/auth.ts` | Better Auth + `requireAdmin` / `requireUser` |
+| `app/api/auth/[...all]` | Better Auth HTTP handler |
+| `app/api/webhooks/payments` | Payment webhook stub |
+
+Money is stored as **integer whole PKR (rupees)**. “Today” / “this month” use **Asia/Karachi**.
+
+## Scripts
+
+```bash
+bun dev
+bun run lint
+bun run build
+```
+
+## Deploy
+
+Target: **Vercel**. Set the same env vars in the project settings. Run migrations against production Postgres separately before first deploy that needs the DB.

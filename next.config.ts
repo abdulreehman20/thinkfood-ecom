@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Allow ngrok (and similar tunnels) to hit HMR /_next/* in development
+  allowedDevOrigins: [
+    "humility-curvature-wad.ngrok-free.dev",
+    "*.ngrok-free.dev",
+    "*.ngrok-free.app",
+  ],
   experimental: {
     agentFeedback: true,
   },

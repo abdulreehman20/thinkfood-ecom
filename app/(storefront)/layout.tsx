@@ -1,10 +1,5 @@
-import {
-  AuthDialog,
-  CartSheet,
-  StorefrontFooter,
-  StorefrontNavbar,
-  StorefrontProviders,
-} from "@/components/storefront";
+import { StorefrontProviders } from "@/components/storefront";
+import { Toaster } from "@/components/ui/toast";
 
 export default function StorefrontLayout({
   children,
@@ -13,13 +8,7 @@ export default function StorefrontLayout({
 }) {
   return (
     <StorefrontProviders>
-      <div className="flex min-h-full flex-1 flex-col bg-background">
-        <StorefrontNavbar />
-        <div className="flex flex-1 flex-col">{children}</div>
-        <StorefrontFooter />
-        <CartSheet />
-        <AuthDialog />
-      </div>
+      <Toaster>{children}</Toaster>
     </StorefrontProviders>
   );
 }

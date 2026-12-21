@@ -1,37 +1,49 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { AdminHeader, AdminSidebar } from "@/components/admin";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/toast";
+import { requireAdminOrRedirect } from "@/lib/auth";
 
-const links = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/menu", label: "Menu" },
-  { href: "/admin/orders", label: "Orders" },
-  { href: "/admin/users", label: "Users" },
-] as const;
+function AdminSidebarFallback() {
+  return (
+    <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-brand-black md:block" />
+  );
+}
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireAdminOrRedirect();
+
   return (
-    <div className="flex min-h-full flex-1">
-      <aside className="flex w-56 flex-col gap-1 border-r border-border bg-sidebar p-4 text-sidebar-foreground">
-        <p className="mb-4 font-heading text-lg font-extrabold uppercase tracking-wide">
-          Think<span className="text-primary">Food</span>
-        </p>
-        <nav className="flex flex-col gap-1">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      </aside>
-      <main className="flex flex-1 flex-col p-6">{children}</main>
-    </div>
+    <Toaster>
+      <SidebarProvider
+        className="min-h-svh"
+        style={
+          {
+            "--sidebar": "oklch(0.15 0 0)",
+            "--sidebar-foreground": "oklch(1 0 0)",
+            "--sidebar-primary": "oklch(0.917 0.192 101.4)",
+            "--sidebar-primary-foreground": "oklch(0.15 0 0)",
+            "--sidebar-accent": "oklch(0.25 0 0)",
+            "--sidebar-accent-foreground": "oklch(1 0 0)",
+            "--sidebar-border": "oklch(1 0 0 / 12%)",
+            "--sidebar-ring": "oklch(0.917 0.192 101.4)",
+          } as React.CSSProperties
+        }
+      >
+        <Suspense fallback={<AdminSidebarFallback />}>
+          <AdminSidebar />
+        </Suspense>
+        <SidebarInset className="bg-muted/30">
+          <AdminHeader />
+          <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+            {children}
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </Toaster>
   );
 }

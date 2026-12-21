@@ -1,18 +1,30 @@
 "use client";
 
 import {
+  ClipboardListIcon,
+  LayoutDashboardIcon,
   LogInIcon,
+  LogOutIcon,
   MenuIcon,
   PhoneIcon,
   ShoppingBagIcon,
+  StarIcon,
   UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import { BrandLogo } from "@/components/storefront/brand-logo";
 import { useAuth } from "@/components/storefront/providers/auth-provider";
 import { useCart } from "@/components/storefront/providers/cart-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -20,7 +32,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { accountNav, mainNav } from "@/config/navigation";
+import { mainNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +63,75 @@ function CartIconButton({
         </span>
       ) : null}
     </Button>
+  );
+}
+
+function UserAccountMenu({
+  triggerClassName,
+  iconOnly = false,
+}: {
+  triggerClassName?: string;
+  iconOnly?: boolean;
+}) {
+  const router = useRouter();
+  const { user, logout } = useAuth();
+
+  if (!user) return null;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={cn(
+          buttonVariants({
+            variant: "secondary",
+            size: iconOnly ? "icon-lg" : "lg",
+          }),
+          "rounded-full bg-brand-black font-heading text-xs font-bold uppercase text-white hover:bg-brand-black/90 hover:text-primary",
+          !iconOnly && "px-4",
+          triggerClassName,
+        )}
+        aria-label="Account menu"
+      >
+        <UserRoundIcon className={cn("size-4", !iconOnly && "mr-1.5")} />
+        {iconOnly ? null : "Account"}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-56">
+        <div className="px-2 py-2">
+          <p className="font-heading text-sm font-bold">{user.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/users" />}>
+          <UserRoundIcon />
+          Account
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/history" />}>
+          <ClipboardListIcon />
+          Orders
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/reviews" />}>
+          <StarIcon />
+          Ratings & Reviews
+        </DropdownMenuItem>
+        {user.role === "ADMIN" ? (
+          <DropdownMenuItem render={<Link href="/admin" />}>
+            <LayoutDashboardIcon />
+            Admin Portal
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={() => {
+            logout();
+            router.push("/");
+          }}
+        >
+          <LogOutIcon />
+          Logout
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -91,40 +172,32 @@ export function StorefrontNavbar() {
           </a>
 
           {isAuthenticated ? (
-            <Button
-              variant="secondary"
-              size="lg"
-              className="hidden rounded-full bg-brand-black px-4 font-heading text-xs font-bold uppercase text-white hover:bg-brand-black/90 hover:text-primary sm:inline-flex"
-              render={<Link href={accountNav[0].href} />}
-            >
-              <UserRoundIcon data-icon="inline-start" className="size-4" />
-              Orders
-            </Button>
+            <>
+              <UserAccountMenu triggerClassName="hidden sm:inline-flex" />
+              <UserAccountMenu iconOnly triggerClassName="sm:hidden" />
+            </>
           ) : (
-            <Button
-              variant="secondary"
-              size="lg"
-              className="hidden rounded-full bg-brand-black px-4 font-heading text-xs font-bold uppercase text-white hover:bg-brand-black/90 hover:text-primary sm:inline-flex"
-              onClick={() => setAuthOpen(true)}
-            >
-              <LogInIcon data-icon="inline-start" className="size-4" />
-              Login
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="hidden rounded-full bg-brand-black px-4 font-heading text-xs font-bold uppercase text-white hover:bg-brand-black/90 hover:text-primary sm:inline-flex"
+                onClick={() => setAuthOpen(true)}
+              >
+                <LogInIcon data-icon="inline-start" className="size-4" />
+                Login
+              </Button>
+              <Button
+                variant="secondary"
+                size="icon-lg"
+                className="rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary sm:hidden"
+                aria-label="Login or register"
+                onClick={() => setAuthOpen(true)}
+              >
+                <LogInIcon className="size-4" />
+              </Button>
+            </>
           )}
-
-          <Button
-            variant="secondary"
-            size="icon-lg"
-            className="rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary sm:hidden"
-            aria-label={isAuthenticated ? "Account" : "Login or register"}
-            onClick={() => setAuthOpen(true)}
-          >
-            {isAuthenticated ? (
-              <UserRoundIcon className="size-4" />
-            ) : (
-              <LogInIcon className="size-4" />
-            )}
-          </Button>
 
           <Button
             variant="secondary"
@@ -158,13 +231,29 @@ export function StorefrontNavbar() {
               </Link>
             ))}
             {isAuthenticated ? (
-              <Link
-                href={accountNav[0].href}
-                className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
-                onClick={() => setMobileOpen(false)}
-              >
-                Orders
-              </Link>
+              <>
+                <Link
+                  href="/users"
+                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Account
+                </Link>
+                <Link
+                  href="/history"
+                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Orders
+                </Link>
+                <Link
+                  href="/reviews"
+                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Ratings & Reviews
+                </Link>
+              </>
             ) : null}
           </nav>
         </SheetContent>
