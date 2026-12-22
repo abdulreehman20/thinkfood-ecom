@@ -2,7 +2,7 @@
 
 import { FlameIcon, PlusIcon } from "lucide-react";
 import Image from "next/image";
-import type { MenuProduct } from "@/lib/dummy/menu";
+import type { MenuProduct } from "@/lib/catalog/types";
 import { formatRs } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +29,7 @@ export function ProductCard({ product, onAdd, className }: ProductCardProps) {
           src={product.image}
           alt={product.name}
           fill
+          unoptimized={product.image.startsWith("http")}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />

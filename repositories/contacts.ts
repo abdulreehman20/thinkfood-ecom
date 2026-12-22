@@ -17,20 +17,37 @@ export async function createContactMessage(input: {
 }
 
 export async function listContactMessages(params?: {
+  query?: string;
   page?: number;
   pageSize?: number;
 }) {
   const page = params?.page ?? 1;
-  const pageSize = params?.pageSize ?? 25;
+  const pageSize = params?.pageSize ?? 15;
+  const q = params?.query?.trim();
+  const where = q
+    ? {
+        OR: [
+          { name: { contains: q, mode: "insensitive" as const } },
+          { email: { contains: q, mode: "insensitive" as const } },
+          { phone: { contains: q, mode: "insensitive" as const } },
+          { message: { contains: q, mode: "insensitive" as const } },
+        ],
+      }
+    : {};
   const [items, total] = await Promise.all([
     db.contactMessage.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    db.contactMessage.count(),
+    db.contactMessage.count({ where }),
   ]);
   return { items, total, page, pageSize };
+}
+
+export async function getContactMessageById(id: string) {
+  return db.contactMessage.findUnique({ where: { id } });
 }
 
 export async function markContactRead(id: string) {
@@ -38,4 +55,15 @@ export async function markContactRead(id: string) {
     where: { id },
     data: { isRead: true },
   });
+}
+
+export async function markContactReplied(id: string) {
+  return db.contactMessage.update({
+    where: { id },
+    data: { isReplied: true, isRead: true },
+  });
+}
+
+export async function deleteContactMessage(id: string) {
+  return db.contactMessage.delete({ where: { id } });
 }

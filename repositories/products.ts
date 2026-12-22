@@ -21,6 +21,7 @@ export type ProductWriteInput = {
   imageUrl: string;
   imageKey?: string | null;
   isActive?: boolean;
+  isPopular?: boolean;
 };
 
 async function makeUniqueProductSlug(name: string, excludeId?: string) {
@@ -37,25 +38,28 @@ async function makeUniqueProductSlug(name: string, excludeId?: string) {
 
 export async function listProducts(params: ProductListParams = {}) {
   const page = params.page ?? 1;
-  const pageSize = params.pageSize ?? 25;
+  const pageSize = params.pageSize ?? 15;
   const where: Prisma.ProductWhereInput = {};
+  const and: Prisma.ProductWhereInput[] = [];
 
   if (params.query?.trim()) {
-    where.OR = [
-      { name: { contains: params.query.trim(), mode: "insensitive" } },
-      { slug: { contains: params.query.trim(), mode: "insensitive" } },
-    ];
+    const q = params.query.trim();
+    and.push({
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { category: { name: { contains: q, mode: "insensitive" } } },
+      ],
+    });
   }
   if (params.categoryId) where.categoryId = params.categoryId;
   if (params.discount === "with") {
     where.discountPercent = { gt: 0 };
   } else if (params.discount === "without") {
-    where.OR = [
-      ...(where.OR ?? []),
-      { discountPercent: null },
-      { discountPercent: 0 },
-    ];
+    and.push({
+      OR: [{ discountPercent: null }, { discountPercent: 0 }],
+    });
   }
+  if (and.length) where.AND = and;
 
   const [items, total] = await Promise.all([
     db.product.findMany({
@@ -96,12 +100,16 @@ export async function createProduct(input: ProductWriteInput) {
       imageUrl: input.imageUrl,
       imageKey: input.imageKey ?? null,
       isActive: input.isActive ?? true,
+      isPopular: input.isPopular ?? false,
     },
     include: { category: true },
   });
 }
 
-export async function updateProduct(id: string, input: Partial<ProductWriteInput>) {
+export async function updateProduct(
+  id: string,
+  input: Partial<ProductWriteInput>,
+) {
   const existing = await db.product.findUnique({ where: { id } });
   if (!existing) return null;
 
@@ -133,6 +141,7 @@ export async function updateProduct(id: string, input: Partial<ProductWriteInput
       imageUrl: input.imageUrl,
       imageKey: input.imageKey === undefined ? undefined : input.imageKey,
       isActive: input.isActive,
+      isPopular: input.isPopular,
     },
     include: { category: true },
   });

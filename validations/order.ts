@@ -1,13 +1,16 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/constants/order-status";
-import { PAYMENT_STATUSES, PAYMENT_TYPES } from "@/constants/payment-status";
+import { PAYMENT_STATUSES } from "@/constants/payment-status";
 
 export const orderListQuerySchema = z.object({
   query: z.string().optional(),
-  status: z.enum(["all", ...ORDER_STATUSES]).optional().default("all"),
+  status: z
+    .enum(["all", ...ORDER_STATUSES])
+    .optional()
+    .default("all"),
   date: z.enum(["all", "today", "week", "month"]).optional().default("all"),
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  pageSize: z.coerce.number().int().min(1).max(100).default(15),
 });
 
 export const updateOrderStatusSchema = z.object({
@@ -24,8 +27,12 @@ export const placeOrderSchema = z.object({
   customerName: z.string().min(1).max(120),
   customerPhone: z.string().min(7).max(20),
   shippingAddress: z.string().min(3).max(500),
-  paymentType: z.enum(PAYMENT_TYPES),
+  landmark: z.string().max(200).optional(),
+  customerEmail: z.string().max(200).optional(),
+  deliveryInstructions: z.string().max(500).optional(),
+  paymentType: z.literal("COD"),
   fulfillmentType: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
+  deliveryAreaId: z.string().min(1).optional(),
   items: z
     .array(
       z.object({

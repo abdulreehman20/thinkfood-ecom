@@ -10,10 +10,7 @@ type ScrollToTopProps = {
   threshold?: number;
 };
 
-export function ScrollToTop({
-  className,
-  threshold = 480,
-}: ScrollToTopProps) {
+export function ScrollToTop({ className, threshold = 480 }: ScrollToTopProps) {
   const [visible, setVisible] = React.useState(false);
 
   React.useEffect(() => {

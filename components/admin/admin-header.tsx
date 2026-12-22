@@ -2,7 +2,10 @@
 
 import { BellIcon } from "lucide-react";
 import * as React from "react";
-import { getAdminNotificationsAction } from "@/actions/dashboard";
+import {
+  getAdminNotificationsAction,
+  markNotificationReadAction,
+} from "@/actions/dashboard";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,6 +15,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -23,27 +27,46 @@ type Notice = {
   readAt?: Date | string | null;
 };
 
+type NoticeFilter = "all" | "unread" | "read";
+
 export function AdminHeader() {
   const { data } = useSession();
   const [open, setOpen] = React.useState(false);
   const [notices, setNotices] = React.useState<Notice[]>([]);
+  const [filter, setFilter] = React.useState<NoticeFilter>("all");
+  const [expandedId, setExpandedId] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const result = await getAdminNotificationsAction();
-      if (!cancelled && result.ok) {
-        setNotices(result.data as Notice[]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const load = React.useCallback(async () => {
+    const result = await getAdminNotificationsAction();
+    if (result.ok) setNotices(result.data as Notice[]);
   }, []);
 
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
   const unread = notices.filter((n) => !n.readAt).length;
+  const visible = notices.filter((item) => {
+    if (filter === "unread") return !item.readAt;
+    if (filter === "read") return Boolean(item.readAt);
+    return true;
+  });
   const name = data?.user?.name ?? "Admin";
   const email = data?.user?.email ?? "";
+
+  async function openNotice(item: Notice) {
+    setExpandedId((current) => (current === item.id ? null : item.id));
+    if (!item.readAt) {
+      await markNotificationReadAction(item.id);
+      setNotices((current) =>
+        current.map((notice) =>
+          notice.id === item.id
+            ? { ...notice, readAt: new Date().toISOString() }
+            : notice,
+        ),
+      );
+    }
+  }
 
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-3 backdrop-blur sm:h-16 sm:px-6">
@@ -70,7 +93,10 @@ export function AdminHeader() {
               ? `Open notifications, ${unread} unread`
               : "Open notifications"
           }
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(true);
+            void load();
+          }}
         >
           <BellIcon className="size-4" />
           {unread > 0 ? (
@@ -88,34 +114,63 @@ export function AdminHeader() {
               Notifications
             </SheetTitle>
             <SheetDescription>
-              Recent orders and contact messages.
+              New orders and contact messages.
             </SheetDescription>
           </SheetHeader>
+          <div className="px-4">
+            <Tabs
+              value={filter}
+              onValueChange={(value) => {
+                if (value === "all" || value === "unread" || value === "read") {
+                  setFilter(value);
+                }
+              }}
+            >
+              <TabsList>
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="unread">Unread</TabsTrigger>
+                <TabsTrigger value="read">Read</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
           <ul className="flex flex-col gap-2 px-4 pb-6">
-            {notices.length === 0 ? (
+            {visible.length === 0 ? (
               <li className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                 No notifications yet.
               </li>
             ) : (
-              notices.map((item) => (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "rounded-2xl border border-border p-3",
-                    !item.readAt ? "bg-primary/10" : "bg-card",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold">{item.title}</p>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {new Date(item.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {item.body}
-                  </p>
-                </li>
-              ))
+              visible.map((item) => {
+                const expanded = expandedId === item.id;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={cn(
+                        "w-full rounded-2xl border border-border p-3 text-left",
+                        !item.readAt ? "bg-primary/10" : "bg-card",
+                      )}
+                      onClick={() => void openNotice(item)}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold">{item.title}</p>
+                        {!item.readAt ? (
+                          <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" />
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {expanded
+                          ? item.body
+                          : item.body.length > 80
+                            ? `${item.body.slice(0, 80)}…`
+                            : item.body}
+                      </p>
+                      <p className="mt-2 text-[10px] text-muted-foreground">
+                        {new Date(item.createdAt).toLocaleString()}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })
             )}
           </ul>
         </SheetContent>

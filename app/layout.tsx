@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Montserrat, Poppins } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-const poppins = Poppins({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-sans",
-});
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-heading",
 });
 
 const geistMono = Geist_Mono({
@@ -29,14 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={cn(
-        "h-full font-sans antialiased",
-        poppins.variable,
-        montserrat.variable,
-        geistMono.variable,
-      )}
+      className={cn("h-full font-sans antialiased", inter.variable, geistMono.variable)}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <TooltipProvider>{children}</TooltipProvider>
+      </body>
     </html>
   );
 }

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { MenuProduct } from "@/lib/dummy/menu";
+import type { MenuProduct } from "@/lib/catalog/types";
 import { formatRs } from "@/lib/format-currency";
 
 const INSTRUCTION_LIMIT = 120;
@@ -70,6 +70,7 @@ export function ProductDetailDialog({
               src={product.image}
               alt={product.name}
               fill
+              unoptimized={product.image.startsWith("http")}
               className="object-cover"
               sizes="(max-width: 768px) 100vw, 50vw"
             />
@@ -111,7 +112,7 @@ export function ProductDetailDialog({
               {product.description}
             </DialogDescription>
 
-            <div className="flex flex-col gap-2">
+            <div className="mt-8 flex flex-col gap-2">
               <Label htmlFor="special-instructions" className="font-semibold">
                 Special Instructions
               </Label>

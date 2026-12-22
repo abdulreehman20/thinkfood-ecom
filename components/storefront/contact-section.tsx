@@ -10,12 +10,12 @@ import {
   Share2Icon,
 } from "lucide-react";
 import * as React from "react";
+import { submitContactAction } from "@/actions/contacts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { submitContactAction } from "@/actions/contacts";
 import { toast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";

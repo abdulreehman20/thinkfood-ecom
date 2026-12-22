@@ -148,6 +148,7 @@ model Product {
   discountLabel   String?
   salePrice       Int
   isActive        Boolean     @default(true)
+  isPopular       Boolean     @default(false)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   orderItems      OrderItem[]
@@ -155,6 +156,7 @@ model Product {
   @@index([categoryId])
   @@index([createdAt])
   @@index([name])
+  @@index([isPopular])
 }
 
 model Order {
@@ -164,7 +166,10 @@ model Order {
   user             User            @relation(fields: [userId], references: [id])
   customerName     String
   customerPhone    String
+  customerEmail    String?
   shippingAddress  String
+  landmark         String?
+  deliveryInstructions String?
   paymentType      PaymentType
   paymentStatus    PaymentStatus   @default(PENDING)
   status           OrderStatus     @default(PLACED)
@@ -173,17 +178,32 @@ model Order {
   discountTotal    Int             @default(0)
   taxTotal         Int             @default(0)
   deliveryFee      Int             @default(0)
+  deliveryAreaId   String?
+  deliveryArea     DeliveryArea?   @relation(fields: [deliveryAreaId], references: [id], onDelete: SetNull)
+  deliveryAreaName String?
   total            Int
   placedAt         DateTime        @default(now())
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   canceledAt       DateTime?
   items            OrderItem[]
+  statusEvents     OrderStatusEvent[]
 
   @@index([userId])
   @@index([placedAt])
   @@index([status])
   @@index([paymentStatus])
+  @@index([deliveryAreaId])
+}
+
+model OrderStatusEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  createdAt DateTime    @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 model OrderItem {
@@ -207,13 +227,33 @@ model ContactMessage {
   name      String
   email     String
   phone     String?
-  message   String
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  message    String
+  isRead     Boolean  @default(false)
+  isReplied  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([createdAt])
   @@index([isRead])
+  @@index([isReplied])
+}
+
+model DeliveryArea {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  fee       Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+
+  @@index([name])
+}
+
+model StoreSettings {
+  id         String   @id @default("default")
+  taxPercent Int      @default(15)
+  updatedAt  DateTime @updatedAt
 }
 
 model Notification {

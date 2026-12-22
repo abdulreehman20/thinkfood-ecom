@@ -1,14 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import {
   createContactMessage,
+  deleteContactMessage,
+  getContactMessageById,
   listContactMessages,
   markContactRead,
+  markContactReplied,
 } from "@/repositories/contacts";
-import { contactMessageSchema } from "@/validations/contact";
+import { notifyAdmins } from "@/repositories/notifications";
+import {
+  contactListQuerySchema,
+  contactMessageSchema,
+} from "@/validations/contact";
 
 export async function submitContactAction(
   raw: unknown,
@@ -21,7 +28,14 @@ export async function submitContactAction(
       });
     }
     const message = await createContactMessage(parsed.data);
-    revalidatePath("/admin");
+    await notifyAdmins({
+      type: "contact",
+      title: "New contact message",
+      body: `${message.name}: ${message.message}`,
+      href: "/admin/contact",
+    });
+    revalidatePath("/admin/contact");
+    revalidatePath("/admin/dashboard");
     return ok({ id: message.id });
   } catch (error) {
     console.error("[contacts] submit", error);
@@ -31,15 +45,52 @@ export async function submitContactAction(
 
 export async function listContactsAction(raw?: unknown) {
   await requireAdmin();
-  const page =
-    typeof raw === "object" && raw && "page" in raw
-      ? Number((raw as { page?: number }).page)
-      : 1;
-  return ok(await listContactMessages({ page }));
+  const parsed = contactListQuerySchema.safeParse(raw ?? {});
+  if (!parsed.success) return fail("Invalid query");
+  return ok(await listContactMessages(parsed.data));
+}
+
+export async function getContactAction(id: string) {
+  await requireAdmin();
+  const contact = await getContactMessageById(id);
+  if (!contact) return fail("Contact not found");
+  return ok(contact);
 }
 
 export async function markContactReadAction(id: string) {
   await requireAdmin();
   await markContactRead(id);
   return ok({ id });
+}
+
+export async function markContactRepliedAction(
+  id: string,
+): Promise<ActionResult<{ id: string }>> {
+  try {
+    await requireAdmin();
+    const existing = await getContactMessageById(id);
+    if (!existing) return fail("Contact not found");
+    await markContactReplied(id);
+    revalidatePath("/admin/contact");
+    return ok({ id });
+  } catch (error) {
+    console.error("[contacts] replied", error);
+    return fail(error instanceof Error ? error.message : "Update failed");
+  }
+}
+
+export async function deleteContactAction(
+  id: string,
+): Promise<ActionResult<{ id: string }>> {
+  try {
+    await requireAdmin();
+    const existing = await getContactMessageById(id);
+    if (!existing) return fail("Contact not found");
+    await deleteContactMessage(id);
+    revalidatePath("/admin/contact");
+    return ok({ id });
+  } catch (error) {
+    console.error("[contacts] delete", error);
+    return fail(error instanceof Error ? error.message : "Delete failed");
+  }
 }

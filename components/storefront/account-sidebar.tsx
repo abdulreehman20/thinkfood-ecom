@@ -5,7 +5,6 @@ import {
   ClipboardListIcon,
   LogOutIcon,
   MenuIcon,
-  StarIcon,
   UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import { useAuth } from "@/components/storefront/providers/auth-provider";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -26,7 +26,6 @@ const icons = {
   home: ArrowLeftIcon,
   account: UserRoundIcon,
   history: ClipboardListIcon,
-  reviews: StarIcon,
   logout: LogOutIcon,
 } as const;
 
@@ -45,10 +44,13 @@ function NavLinks({
     <nav className={cn("flex flex-col gap-1", className)} aria-label="Account">
       {accountSidebarNav.map((item) => {
         const Icon = icons[item.id];
-        const active = item.id !== "logout" && pathname === item.href;
+        const active =
+          item.id !== "logout" &&
+          (pathname === item.href ||
+            (item.href !== "/" && pathname.startsWith(`${item.href}/`)));
 
-        if (item.id === "logout") {
-          return (
+        const node =
+          item.id === "logout" ? (
             <button
               key={item.id}
               type="button"
@@ -62,24 +64,30 @@ function NavLinks({
               <Icon className="size-4 shrink-0" />
               {item.label}
             </button>
+          ) : (
+            <Link
+              key={item.id}
+              href={item.href}
+              className={cn(
+                "inline-flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
+                active
+                  ? "bg-brand-black text-white"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+              onClick={onNavigate}
+            >
+              <Icon className="size-4 shrink-0" />
+              {item.label}
+            </Link>
           );
-        }
 
         return (
-          <Link
-            key={item.id}
-            href={item.href}
-            className={cn(
-              "inline-flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
-              active
-                ? "bg-brand-black text-white"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-            onClick={onNavigate}
-          >
-            <Icon className="size-4 shrink-0" />
-            {item.label}
-          </Link>
+          <React.Fragment key={item.id}>
+            {node}
+            {item.id === "home" || item.id === "history" ? (
+              <Separator className="my-2" />
+            ) : null}
+          </React.Fragment>
         );
       })}
     </nav>
@@ -91,7 +99,7 @@ export function AccountSidebar() {
 
   return (
     <>
-      <aside className="hidden w-56 shrink-0 lg:block">
+      <aside className="hidden w-56 shrink-0 border-r border-border pr-6 lg:block">
         <div className="sticky top-28">
           <NavLinks />
         </div>

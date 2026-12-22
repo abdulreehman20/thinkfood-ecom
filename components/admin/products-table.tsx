@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  EyeIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
@@ -10,16 +11,27 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { listCategoriesAction } from "@/actions/categories";
 import {
   bulkDeleteProductsAction,
   deleteProductAction,
   listProductsAction,
 } from "@/actions/products";
-import { listCategoriesAction } from "@/actions/categories";
-import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import {
+  AdminPageHeader,
+  AdminPageSkeleton,
+  AdminPagination,
+} from "@/components/admin";
 import { DeleteConfirmDialog } from "@/components/admin/delete-confirm-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,16 +55,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { formatPkr } from "@/lib/utils/money";
+import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
+import { formatPkr } from "@/lib/utils/money";
 
 type ProductRow = {
   id: string;
   name: string;
+  description: string;
   imageUrl: string;
   price: number;
   salePrice: number;
   discountPercent: number | null;
+  discountLabel: string | null;
+  isPopular: boolean;
+  isActive: boolean;
   createdAt: string | Date;
   category: { id: string; name: string };
 };
@@ -64,24 +82,27 @@ export function ProductsTable() {
   const [products, setProducts] = React.useState<ProductRow[]>([]);
   const [categories, setCategories] = React.useState<CategoryOption[]>([]);
   const [total, setTotal] = React.useState(0);
+  const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
+  const debouncedQuery = useDebouncedValue(query, ADMIN_SEARCH_DEBOUNCE_MS);
   const [category, setCategory] = React.useState("all");
   const [discount, setDiscount] = React.useState("all");
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [deleteIds, setDeleteIds] = React.useState<string[] | null>(null);
+  const [view, setView] = React.useState<ProductRow | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
     setError(null);
     const [productsResult, categoriesResult] = await Promise.all([
       listProductsAction({
-        query,
+        query: debouncedQuery,
         categoryId: category === "all" ? undefined : category,
         discount: discount as "all" | "with" | "without",
-        page: 1,
-        pageSize: 100,
+        page,
+        pageSize: ADMIN_PAGE_SIZE,
       }),
       listCategoriesAction(),
     ]);
@@ -96,11 +117,18 @@ export function ProductsTable() {
       setCategories(categoriesResult.data as CategoryOption[]);
     }
     setLoading(false);
-  }, [query, category, discount]);
+  }, [debouncedQuery, category, discount, page]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  React.useEffect(() => {
+    void debouncedQuery;
+    void category;
+    void discount;
+    setPage(1);
+  }, [debouncedQuery, category, discount]);
 
   const allSelected =
     products.length > 0 && products.every((p) => selected.has(p.id));
@@ -112,7 +140,11 @@ export function ProductsTable() {
         ? await deleteProductAction(deleteIds[0])
         : await bulkDeleteProductsAction({ ids: deleteIds });
     if (!result.ok) {
-      toast.add({ title: "Delete failed", description: result.error, type: "error" });
+      toast.add({
+        title: "Delete failed",
+        description: result.error,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "Deleted", type: "success" });
@@ -122,8 +154,12 @@ export function ProductsTable() {
     await load();
   }
 
+  if (loading && products.length === 0 && !error) {
+    return <AdminPageSkeleton />;
+  }
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <AdminPageHeader
         title="Products"
         description="Manage your store catalog and product inventory."
@@ -145,7 +181,7 @@ export function ProductsTable() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search products…"
+          placeholder="Search products or categories…"
           className="h-10 max-w-md rounded-2xl bg-background"
           aria-label="Search products"
         />
@@ -161,12 +197,15 @@ export function ProductsTable() {
               Delete selected ({selected.size})
             </Button>
           ) : null}
-          <Select value={category} onValueChange={(v) => setCategory(v ?? "all")}>
-            <SelectTrigger className="h-10 min-w-40 rounded-2xl border-border bg-background">
-              <SelectValue placeholder="Category" />
+          <Select
+            value={category}
+            onValueChange={(v) => setCategory(v ?? "all")}
+          >
+            <SelectTrigger className="h-10 min-w-44 rounded-2xl border-border bg-background">
+              <SelectValue placeholder="Filter by category" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value="all">Filter by category</SelectItem>
               {categories.map((item) => (
                 <SelectItem key={item.id} value={item.id}>
                   {item.name}
@@ -174,12 +213,15 @@ export function ProductsTable() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={discount} onValueChange={(v) => setDiscount(v ?? "all")}>
-            <SelectTrigger className="h-10 min-w-40 rounded-2xl border-border bg-background">
-              <SelectValue placeholder="Discount" />
+          <Select
+            value={discount}
+            onValueChange={(v) => setDiscount(v ?? "all")}
+          >
+            <SelectTrigger className="h-10 min-w-44 rounded-2xl border-border bg-background">
+              <SelectValue placeholder="Filter by discount" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All discounts</SelectItem>
+              <SelectItem value="all">Filter by discount</SelectItem>
               <SelectItem value="with">With discount</SelectItem>
               <SelectItem value="without">No discount</SelectItem>
             </SelectContent>
@@ -189,7 +231,7 @@ export function ProductsTable() {
 
       {error ? (
         <p className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error} — ensure DATABASE_URL is set and run prisma generate + migrate.
+          {error}
         </p>
       ) : null}
 
@@ -227,15 +269,12 @@ export function ProductsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {loading ? (
+            {products.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
-                  Loading…
-                </TableCell>
-              </TableRow>
-            ) : products.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={10}
+                  className="h-24 text-center text-muted-foreground"
+                >
                   No products yet.
                 </TableCell>
               </TableRow>
@@ -259,7 +298,9 @@ export function ProductsTable() {
                       aria-label={`Select ${product.name}`}
                     />
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {(page - 1) * ADMIN_PAGE_SIZE + index + 1}
+                  </TableCell>
                   <TableCell>
                     <div className="relative size-11 overflow-hidden rounded-xl bg-muted">
                       <Image
@@ -273,7 +314,9 @@ export function ProductsTable() {
                   </TableCell>
                   <TableCell>
                     <p className="font-medium">{product.name}</p>
-                    <p className="text-xs text-muted-foreground">{product.id}</p>
+                    {product.isPopular ? (
+                      <p className="text-xs text-primary">Popular</p>
+                    ) : null}
                   </TableCell>
                   <TableCell>{product.category.name}</TableCell>
                   <TableCell>{formatPkr(product.price)}</TableCell>
@@ -300,18 +343,24 @@ export function ProductsTable() {
                         <MoreHorizontalIcon className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setView(product)}>
+                          <EyeIcon />
+                          View product
+                        </DropdownMenuItem>
                         <DropdownMenuItem
-                          render={<Link href={`/admin/product/${product.id}`} />}
+                          render={
+                            <Link href={`/admin/product/${product.id}`} />
+                          }
                         >
                           <PencilIcon />
-                          Update product
+                          Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
                           onClick={() => setDeleteIds([product.id])}
                         >
                           <Trash2Icon />
-                          Delete product
+                          Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -323,6 +372,61 @@ export function ProductsTable() {
         </Table>
       </div>
 
+      <AdminPagination
+        page={page}
+        total={total}
+        pageSize={ADMIN_PAGE_SIZE}
+        onPageChange={setPage}
+      />
+
+      <Dialog
+        open={Boolean(view)}
+        onOpenChange={(open) => !open && setView(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          {view ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-heading font-extrabold uppercase">
+                  {view.name}
+                </DialogTitle>
+                <DialogDescription>{view.category.name}</DialogDescription>
+              </DialogHeader>
+              <div className="relative aspect-video overflow-hidden rounded-2xl bg-muted">
+                <Image
+                  src={view.imageUrl}
+                  alt={view.name}
+                  fill
+                  className="object-cover"
+                  sizes="480px"
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {view.description}
+              </p>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">Price</dt>
+                  <dd className="font-semibold">{formatPkr(view.price)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Sale</dt>
+                  <dd className="font-semibold">{formatPkr(view.salePrice)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Popular</dt>
+                  <dd>{view.isPopular ? "Yes" : "No"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Active</dt>
+                  <dd>{view.isActive ? "Yes" : "No"}</dd>
+                </div>
+              </dl>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <DeleteConfirmDialog
         open={Boolean(deleteIds?.length)}
         onOpenChange={(open) => {
@@ -330,12 +434,14 @@ export function ProductsTable() {
         }}
         title={
           deleteIds && deleteIds.length > 1
-            ? "Delete selected products"
-            : "Delete product"
+            ? "Delete selected products?"
+            : "Delete this product?"
         }
-        description="This removes the product and storage image when configured."
+        description="This removes the product from the catalog and deletes its stored image when configured."
         confirmLabel={
-          deleteIds && deleteIds.length > 1 ? "Delete selected" : "Delete Product"
+          deleteIds && deleteIds.length > 1
+            ? "Delete selected"
+            : "Delete product"
         }
         onConfirm={() => {
           void confirmDelete();

@@ -1,10 +1,10 @@
-import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { phoneNumber } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ROLES, type AppRole } from "@/constants/roles";
+import { type AppRole, ROLES } from "@/constants/roles";
 import { db } from "@/lib/db";
 
 /**
@@ -19,12 +19,23 @@ export const auth = betterAuth({
   }),
   appName: "ThinkFood",
   baseURL: process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL,
+  trustedOrigins: [
+    "http://localhost:3000",
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ].filter((origin): origin is string => Boolean(origin)),
   secret: process.env.BETTER_AUTH_SECRET,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
     requireEmailVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({
+      user,
+      url,
+    }: {
+      user: { email: string };
+      url: string;
+    }) => {
       // Stub — wire Resend/SMTP later
       console.info("[auth] verification email", user.email, url);
     },
@@ -63,7 +74,15 @@ export const auth = betterAuth({
     },
     changeEmail: {
       enabled: true,
-      sendChangeEmailVerification: async ({ user, newEmail, url }) => {
+      sendChangeEmailVerification: async ({
+        user,
+        newEmail,
+        url,
+      }: {
+        user: { email: string };
+        newEmail: string;
+        url: string;
+      }) => {
         console.info("[auth] change email OTP/link", user.email, newEmail, url);
       },
     },
@@ -136,6 +155,14 @@ export async function requireUser() {
   const session = await getSession();
   if (!session?.user) {
     throw new Error("UNAUTHORIZED");
+  }
+  return session as Session & { user: AuthUser };
+}
+
+export async function requireUserOrRedirect() {
+  const session = await getSession();
+  if (!session?.user) {
+    redirect("/?auth=login");
   }
   return session as Session & { user: AuthUser };
 }

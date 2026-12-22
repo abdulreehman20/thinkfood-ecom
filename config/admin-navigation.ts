@@ -1,5 +1,12 @@
 export type AdminNavItem = {
-  id: "dashboard" | "orders" | "products" | "users" | "settings";
+  id:
+    | "dashboard"
+    | "orders"
+    | "products"
+    | "users"
+    | "delivery"
+    | "contact"
+    | "settings";
   label: string;
   href: string;
 };
@@ -9,6 +16,8 @@ export const adminNav: AdminNavItem[] = [
   { id: "orders", label: "Orders", href: "/admin/orders" },
   { id: "products", label: "Products", href: "/admin/product" },
   { id: "users", label: "Users", href: "/admin/users" },
+  { id: "delivery", label: "Delivery", href: "/admin/delivery" },
+  { id: "contact", label: "Contact", href: "/admin/contact" },
   { id: "settings", label: "Settings", href: "/admin/settings" },
 ];
 

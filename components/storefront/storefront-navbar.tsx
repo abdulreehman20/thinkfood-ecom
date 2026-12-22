@@ -8,7 +8,6 @@ import {
   MenuIcon,
   PhoneIcon,
   ShoppingBagIcon,
-  StarIcon,
   UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -108,10 +107,6 @@ function UserAccountMenu({
         <DropdownMenuItem render={<Link href="/history" />}>
           <ClipboardListIcon />
           Orders
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/reviews" />}>
-          <StarIcon />
-          Ratings & Reviews
         </DropdownMenuItem>
         {user.role === "ADMIN" ? (
           <DropdownMenuItem render={<Link href="/admin" />}>
@@ -245,13 +240,6 @@ export function StorefrontNavbar() {
                   onClick={() => setMobileOpen(false)}
                 >
                   Orders
-                </Link>
-                <Link
-                  href="/reviews"
-                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Ratings & Reviews
                 </Link>
               </>
             ) : null}

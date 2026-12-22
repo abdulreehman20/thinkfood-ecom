@@ -47,9 +47,27 @@ async function main() {
         },
       });
     }
-    console.log(
-      `Seeded ${DEFAULT_CATEGORIES.length} default categories.`,
-    );
+    console.log(`Seeded ${DEFAULT_CATEGORIES.length} default categories.`);
+
+    await db.storeSettings.upsert({
+      where: { id: "default" },
+      create: { id: "default", taxPercent: 15 },
+      update: {},
+    });
+
+    const areaCount = await db.deliveryArea.count();
+    if (areaCount === 0) {
+      const areas = [
+        { name: "Nazimabad", slug: "nazimabad", fee: 150 },
+        { name: "North Nazimabad", slug: "north-nazimabad", fee: 180 },
+        { name: "Gulshan-e-Iqbal", slug: "gulshan-e-iqbal", fee: 200 },
+        { name: "PECHS", slug: "pechs", fee: 180 },
+        { name: "Clifton", slug: "clifton", fee: 250 },
+        { name: "DHA", slug: "dha", fee: 280 },
+      ];
+      await db.deliveryArea.createMany({ data: areas });
+      console.log(`Seeded ${areas.length} delivery areas.`);
+    }
   } finally {
     await db.$disconnect();
   }

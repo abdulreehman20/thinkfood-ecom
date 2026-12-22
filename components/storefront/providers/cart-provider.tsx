@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import type { MenuProduct } from "@/lib/dummy/menu";
+import { useFulfillment } from "@/components/storefront/providers/fulfillment-provider";
+import type { MenuProduct } from "@/lib/catalog/types";
+import { CART_STORAGE_KEY } from "@/lib/fulfillment";
+import {
+  computeOrderTotals,
+  type OrderTotals,
+} from "@/lib/utils/order-pricing";
 
 export type CartLineItem = {
   id: string;
@@ -9,6 +15,7 @@ export type CartLineItem = {
   name: string;
   image: string;
   unitPrice: number;
+  originalUnitPrice?: number;
   quantity: number;
   instructions?: string;
 };
@@ -23,6 +30,8 @@ type CartContextValue = {
   items: CartLineItem[];
   itemCount: number;
   subtotal: number;
+  totals: OrderTotals;
+  hydrated: boolean;
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   addItem: (input: AddToCartInput) => void;
@@ -37,9 +46,32 @@ function lineKey(productId: string, instructions?: string) {
   return `${productId}::${instructions?.trim() ?? ""}`;
 }
 
+function readStoredCart(): CartLineItem[] {
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CartLineItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { choice, taxPercent } = useFulfillment();
   const [items, setItems] = React.useState<CartLineItem[]>([]);
+  const [hydrated, setHydrated] = React.useState(false);
   const [isOpen, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setItems(readStoredCart());
+    setHydrated(true);
+  }, []);
+
+  React.useEffect(() => {
+    if (!hydrated) return;
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  }, [items, hydrated]);
 
   function addItem(input: AddToCartInput) {
     const { product, quantity, instructions } = input;
@@ -66,6 +98,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           name: product.name,
           image: product.image,
           unitPrice: product.price,
+          originalUnitPrice: product.originalPrice,
           quantity,
           instructions: instructions?.trim() || undefined,
         },
@@ -93,9 +126,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.unitPrice * item.quantity,
-    0,
+  const fulfillmentType = choice?.type ?? "DELIVERY";
+  const totals = computeOrderTotals(
+    items.map((item) => ({
+      unitPrice: item.unitPrice,
+      originalUnitPrice: item.originalUnitPrice,
+      quantity: item.quantity,
+    })),
+    fulfillmentType,
+    {
+      taxPercent,
+      deliveryFee: fulfillmentType === "DELIVERY" ? (choice?.fee ?? 0) : 0,
+    },
   );
 
   return (
@@ -103,7 +145,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         items,
         itemCount,
-        subtotal,
+        subtotal: totals.itemsSubtotal,
+        totals,
+        hydrated,
         isOpen,
         setOpen,
         addItem,

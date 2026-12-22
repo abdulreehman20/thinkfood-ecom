@@ -15,9 +15,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/toast";
 import { accountNav } from "@/config/navigation";
 import { authClient } from "@/lib/auth-client";
-import { toast } from "@/components/ui/toast";
 
 type Mode = "signin" | "signup";
 
@@ -84,7 +84,11 @@ export function AuthDialog() {
       <DialogContent className="sm:max-w-md" showCloseButton>
         <DialogHeader>
           <DialogTitle className="font-heading text-xl font-extrabold uppercase">
-            {isAuthenticated ? "You are signed in" : mode === "signup" ? "Register" : "Login"}
+            {isAuthenticated
+              ? "You are signed in"
+              : mode === "signup"
+                ? "Register"
+                : "Login"}
           </DialogTitle>
           <DialogDescription>
             {isAuthenticated
@@ -139,7 +143,9 @@ export function AuthDialog() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="auth-phone">Phone (optional for phone login)</Label>
+              <Label htmlFor="auth-phone">
+                Phone (optional for phone login)
+              </Label>
               <Input
                 id="auth-phone"
                 type="tel"
@@ -157,7 +163,9 @@ export function AuthDialog() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                autoComplete={
+                  mode === "signup" ? "new-password" : "current-password"
+                }
                 className="h-10"
                 required
                 minLength={8}

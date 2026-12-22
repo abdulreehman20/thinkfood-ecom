@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui/badge";
 import {
-  ORDER_STATUS_LABEL,
   type AppOrderStatus,
+  ORDER_STATUS_LABEL,
 } from "@/constants/order-status";
 import {
-  PAYMENT_STATUS_LABEL,
   type AppPaymentStatus,
+  PAYMENT_STATUS_LABEL,
 } from "@/constants/payment-status";
 import { cn } from "@/lib/utils";
 

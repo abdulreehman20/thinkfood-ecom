@@ -3,7 +3,7 @@ import { z } from "zod";
 export const userListQuerySchema = z.object({
   query: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  pageSize: z.coerce.number().int().min(1).max(100).default(15),
 });
 
 export const updateProfileSchema = z.object({

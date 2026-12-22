@@ -36,16 +36,16 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import {
-  ORDER_STATUSES,
+  type AppOrderStatus,
   ORDER_STATUS_LABEL,
   ORDER_STATUS_TRANSITIONS,
-  type AppOrderStatus,
+  ORDER_STATUSES,
 } from "@/constants/order-status";
 import {
-  PAYMENT_STATUSES,
-  PAYMENT_STATUS_LABEL,
-  canTransitionPaymentStatus,
   type AppPaymentStatus,
+  canTransitionPaymentStatus,
+  PAYMENT_STATUS_LABEL,
+  PAYMENT_STATUSES,
 } from "@/constants/payment-status";
 import { formatPkr } from "@/lib/utils/money";
 
@@ -76,12 +76,14 @@ type OrdersTableProps = {
   title?: string;
   description?: string;
   actions?: React.ReactNode;
-  onFilterChange?: (filters: {
-    query: string;
-    status: string;
-    date: string;
-  }) => void;
+  query?: string;
+  status?: string;
+  date?: string;
+  onQueryChange?: (query: string) => void;
+  onStatusChange?: (status: string) => void;
+  onDateChange?: (date: string) => void;
   onOrderUpdated?: () => void;
+  rowOffset?: number;
 };
 
 export function OrdersTable({
@@ -90,49 +92,52 @@ export function OrdersTable({
   title = "Orders",
   description,
   actions,
-  onFilterChange,
+  query = "",
+  status = "all",
+  date = "all",
+  onQueryChange,
+  onStatusChange,
+  onDateChange,
   onOrderUpdated,
+  rowOffset = 0,
 }: OrdersTableProps) {
-  const [query, setQuery] = React.useState("");
-  const [status, setStatus] = React.useState("all");
-  const [dateFilter, setDateFilter] = React.useState("all");
   const [selected, setSelected] = React.useState<AdminOrderRow | null>(null);
-  const [saving, setSaving] = React.useState(false);
+  const [savingId, setSavingId] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    onFilterChange?.({ query, status, date: dateFilter });
-  }, [query, status, dateFilter, onFilterChange]);
-
-  async function patchStatus(next: AppOrderStatus) {
-    if (!selected) return;
-    setSaving(true);
+  async function patchStatus(order: AdminOrderRow, next: AppOrderStatus) {
+    setSavingId(order.id);
     const result = await updateOrderStatusAction({
-      orderId: selected.id,
+      orderId: order.id,
       status: next,
     });
-    setSaving(false);
+    setSavingId(null);
     if (!result.ok) {
-      toast.add({ title: "Status update failed", description: result.error, type: "error" });
+      toast.add({
+        title: "Status update failed",
+        description: result.error,
+        type: "error",
+      });
       return;
     }
-    setSelected({ ...selected, status: next });
     onOrderUpdated?.();
     toast.add({ title: "Order status updated", type: "success" });
   }
 
-  async function patchPayment(next: AppPaymentStatus) {
-    if (!selected) return;
-    setSaving(true);
+  async function patchPayment(order: AdminOrderRow, next: AppPaymentStatus) {
+    setSavingId(order.id);
     const result = await updatePaymentStatusAction({
-      orderId: selected.id,
+      orderId: order.id,
       paymentStatus: next,
     });
-    setSaving(false);
+    setSavingId(null);
     if (!result.ok) {
-      toast.add({ title: "Payment update failed", description: result.error, type: "error" });
+      toast.add({
+        title: "Payment update failed",
+        description: result.error,
+        type: "error",
+      });
       return;
     }
-    setSelected({ ...selected, paymentStatus: next });
     onOrderUpdated?.();
     toast.add({ title: "Payment status updated", type: "success" });
   }
@@ -159,21 +164,21 @@ export function OrdersTable({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search orders, customers…"
+            onChange={(event) => onQueryChange?.(event.target.value)}
+            placeholder="Search orders, customers, address…"
             className="h-10 max-w-md rounded-2xl bg-background"
             aria-label="Search orders"
           />
           <div className="flex flex-wrap gap-2">
             <Select
               value={status}
-              onValueChange={(value) => setStatus(value ?? "all")}
+              onValueChange={(value) => onStatusChange?.(value ?? "all")}
             >
               <SelectTrigger className="h-10 min-w-44 rounded-2xl border-border bg-background">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="all">Filter by status</SelectItem>
                 {ORDER_STATUSES.map((key) => (
                   <SelectItem key={key} value={key}>
                     {ORDER_STATUS_LABEL[key as AppOrderStatus]}
@@ -182,14 +187,14 @@ export function OrdersTable({
               </SelectContent>
             </Select>
             <Select
-              value={dateFilter}
-              onValueChange={(value) => setDateFilter(value ?? "all")}
+              value={date}
+              onValueChange={(value) => onDateChange?.(value ?? "all")}
             >
-              <SelectTrigger className="h-10 min-w-36 rounded-2xl border-border bg-background">
-                <SelectValue placeholder="Date" />
+              <SelectTrigger className="h-10 min-w-40 rounded-2xl border-border bg-background">
+                <SelectValue placeholder="Filter by dates" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All dates</SelectItem>
+                <SelectItem value="all">Filter by dates</SelectItem>
                 <SelectItem value="today">Today</SelectItem>
                 <SelectItem value="week">This week</SelectItem>
                 <SelectItem value="month">This month</SelectItem>
@@ -234,10 +239,11 @@ export function OrdersTable({
                   order._count?.items ??
                   order.items?.reduce((s, i) => s + i.quantity, 0) ??
                   0;
+                const disabled = savingId === order.id;
                 return (
                   <TableRow key={order.id}>
                     <TableCell className="text-muted-foreground">
-                      {index + 1}
+                      {rowOffset + index + 1}
                     </TableCell>
                     <TableCell className="font-medium">
                       #{order.orderNumber}
@@ -260,10 +266,64 @@ export function OrdersTable({
                     </TableCell>
                     <TableCell>{order.paymentType}</TableCell>
                     <TableCell>
-                      <PaymentStatusBadge status={order.paymentStatus} />
+                      <Select
+                        value={order.paymentStatus}
+                        disabled={disabled}
+                        onValueChange={(value) => {
+                          if (value) {
+                            void patchPayment(order, value as AppPaymentStatus);
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-8 min-w-28 rounded-full border-0 bg-transparent px-0 shadow-none">
+                          <PaymentStatusBadge status={order.paymentStatus} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PAYMENT_STATUSES.filter(
+                            (key) =>
+                              key === order.paymentStatus ||
+                              canTransitionPaymentStatus(
+                                order.paymentStatus as AppPaymentStatus,
+                                key,
+                              ),
+                          ).map((key) => (
+                            <SelectItem key={key} value={key}>
+                              {PAYMENT_STATUS_LABEL[key]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </TableCell>
                     <TableCell>
-                      <OrderStatusBadge status={order.status} />
+                      <Select
+                        value={order.status}
+                        disabled={disabled}
+                        onValueChange={(value) => {
+                          if (value) {
+                            void patchStatus(order, value as AppOrderStatus);
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-8 min-w-32 rounded-full border-0 bg-transparent px-0 shadow-none">
+                          <OrderStatusBadge status={order.status} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={order.status}>
+                            {ORDER_STATUS_LABEL[
+                              order.status as AppOrderStatus
+                            ] ?? order.status}
+                          </SelectItem>
+                          {(
+                            ORDER_STATUS_TRANSITIONS[
+                              order.status as AppOrderStatus
+                            ] ?? []
+                          ).map((key) => (
+                            <SelectItem key={key} value={key}>
+                              {ORDER_STATUS_LABEL[key]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </TableCell>
                     <TableCell>
                       <Button
@@ -352,69 +412,6 @@ export function OrdersTable({
                   <p className="font-heading text-lg font-extrabold">
                     {formatPkr(selected.total)}
                   </p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-muted-foreground">
-                      Order status
-                    </label>
-                    <Select
-                      value={selected.status}
-                      onValueChange={(value) => {
-                        if (value) void patchStatus(value as AppOrderStatus);
-                      }}
-                      disabled={saving}
-                    >
-                      <SelectTrigger className="h-10 rounded-2xl">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={selected.status}>
-                          {ORDER_STATUS_LABEL[selected.status as AppOrderStatus] ??
-                            selected.status}
-                        </SelectItem>
-                        {(
-                          ORDER_STATUS_TRANSITIONS[
-                            selected.status as AppOrderStatus
-                          ] ?? []
-                        ).map((key) => (
-                          <SelectItem key={key} value={key}>
-                            {ORDER_STATUS_LABEL[key]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-muted-foreground">
-                      Payment status
-                    </label>
-                    <Select
-                      value={selected.paymentStatus}
-                      onValueChange={(value) => {
-                        if (value) void patchPayment(value as AppPaymentStatus);
-                      }}
-                      disabled={saving}
-                    >
-                      <SelectTrigger className="h-10 rounded-2xl">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PAYMENT_STATUSES.filter(
-                          (key) =>
-                            key === selected.paymentStatus ||
-                            canTransitionPaymentStatus(
-                              selected.paymentStatus as AppPaymentStatus,
-                              key,
-                            ),
-                        ).map((key) => (
-                          <SelectItem key={key} value={key}>
-                            {PAYMENT_STATUS_LABEL[key]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
                 </div>
               </div>
             </>

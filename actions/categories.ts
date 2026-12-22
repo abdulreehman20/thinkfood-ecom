@@ -24,6 +24,8 @@ export async function createCategoryAction(
     if (!parsed.success) return fail("Invalid category");
     const category = await createCategory(parsed.data);
     revalidatePath("/admin/product");
+    revalidatePath("/");
+    revalidatePath("/menu");
     return ok({
       id: category.id,
       name: category.name,
@@ -42,6 +44,8 @@ export async function deleteCategoryAction(
     await requireAdmin();
     await deleteCategory(id);
     revalidatePath("/admin/product");
+    revalidatePath("/");
+    revalidatePath("/menu");
     return ok({ id });
   } catch (error) {
     if (error instanceof Error && error.message === "CATEGORY_IN_USE") {

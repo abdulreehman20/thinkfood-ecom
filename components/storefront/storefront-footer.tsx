@@ -8,7 +8,7 @@ export function StorefrontFooter() {
     <footer className="mt-auto bg-brand-black text-white">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-4 lg:px-8 lg:py-16">
         <div className="col-span-2 flex flex-col gap-4 lg:col-span-1">
-          <BrandLogo />
+          <BrandLogo inverted />
           <p className="max-w-xs text-sm leading-relaxed text-white/70">
             {siteConfig.description}
           </p>

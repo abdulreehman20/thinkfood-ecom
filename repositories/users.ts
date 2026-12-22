@@ -1,5 +1,5 @@
-import { db } from "@/lib/db";
 import { ROLES } from "@/constants/roles";
+import { db } from "@/lib/db";
 
 export type UserListParams = {
   query?: string;
@@ -9,14 +9,24 @@ export type UserListParams = {
 
 export async function listCustomers(params: UserListParams = {}) {
   const page = params.page ?? 1;
-  const pageSize = params.pageSize ?? 25;
+  const pageSize = params.pageSize ?? 15;
   const where = {
     role: ROLES.USER,
     ...(params.query?.trim()
       ? {
           OR: [
-            { name: { contains: params.query.trim(), mode: "insensitive" as const } },
-            { email: { contains: params.query.trim(), mode: "insensitive" as const } },
+            {
+              name: {
+                contains: params.query.trim(),
+                mode: "insensitive" as const,
+              },
+            },
+            {
+              email: {
+                contains: params.query.trim(),
+                mode: "insensitive" as const,
+              },
+            },
             {
               phoneNumber: {
                 contains: params.query.trim(),

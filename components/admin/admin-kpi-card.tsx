@@ -27,7 +27,7 @@ export function AdminKpiCard({
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
         {icon ? (
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-foreground">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/20 text-foreground [&_svg]:size-6">
             {icon}
           </span>
         ) : null}

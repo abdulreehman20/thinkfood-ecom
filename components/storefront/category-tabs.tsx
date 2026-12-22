@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { MenuNavTab } from "@/lib/dummy/menu";
+import type { MenuNavTab } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
 
 type CategoryTabsProps = {

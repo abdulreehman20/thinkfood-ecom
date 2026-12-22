@@ -4,12 +4,13 @@ import {
   ArrowLeftIcon,
   LayoutDashboardIcon,
   LogOutIcon,
+  MailIcon,
+  MapPinnedIcon,
   PackageIcon,
   SettingsIcon,
   ShoppingBagIcon,
   UsersIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -33,6 +34,8 @@ const icons = {
   orders: ShoppingBagIcon,
   products: PackageIcon,
   users: UsersIcon,
+  delivery: MapPinnedIcon,
+  contact: MailIcon,
   settings: SettingsIcon,
 } as const;
 
@@ -58,14 +61,12 @@ export function AdminSidebar() {
           className="flex items-center gap-2 overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label="ThinkFood admin home"
         >
-          <Image
-            src="/logo.jpeg"
-            alt="ThinkFood"
-            width={160}
-            height={48}
-            className="h-10 w-auto object-contain object-left group-data-[collapsible=icon]:h-8"
-            priority
-          />
+          <span className="truncate font-heading text-xl font-extrabold tracking-tight text-white group-data-[collapsible=icon]:hidden">
+            Think<span className="text-primary">Food</span>
+          </span>
+          <span className="hidden font-heading text-lg font-extrabold text-primary group-data-[collapsible=icon]:inline">
+            TF
+          </span>
         </Link>
       </SidebarHeader>
 

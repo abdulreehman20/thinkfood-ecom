@@ -1,29 +1,28 @@
 "use client";
 
-import { ArrowLeftIcon, ImageIcon, SparklesIcon, UploadIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ImageIcon,
+  Loader2Icon,
+  UploadIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { createCategoryAction, listCategoriesAction } from "@/actions/categories";
 import {
-  createProductAction,
-  updateProductAction,
-} from "@/actions/products";
+  createCategoryAction,
+  listCategoriesAction,
+} from "@/actions/categories";
+import { createProductAction, updateProductAction } from "@/actions/products";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { computeSalePrice, formatPkr } from "@/lib/utils/money";
 import { cn } from "@/lib/utils";
+import { computeSalePrice, formatPkr } from "@/lib/utils/money";
 
 type ProductFormProps = {
   mode: "create" | "edit";
@@ -37,6 +36,7 @@ type ProductFormProps = {
     discountLabel: string | null;
     imageUrl: string;
     imageKey?: string | null;
+    isPopular?: boolean;
   };
 };
 
@@ -48,6 +48,7 @@ type FormState = {
   discountPercent: string;
   discountLabel: string;
   image: string;
+  isPopular: boolean;
 };
 
 export function ProductForm({ mode, product }: ProductFormProps) {
@@ -63,10 +64,15 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     discountPercent: product ? String(product.discountPercent ?? 0) : "0",
     discountLabel: product?.discountLabel ?? "",
     image: product?.imageUrl ?? "",
+    isPopular: product?.isPopular ?? false,
   });
   const [imageUrl, setImageUrl] = React.useState("");
-  const [newCategory, setNewCategory] = React.useState("");
+  const [categoryQuery, setCategoryQuery] = React.useState("");
+  const [categoryOpen, setCategoryOpen] = React.useState(false);
+  const [pending, setPending] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
+
+  const seedCategoryId = product?.categoryId;
 
   React.useEffect(() => {
     void (async () => {
@@ -74,13 +80,18 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       if (result.ok) {
         const list = result.data as { id: string; name: string }[];
         setCategories(list);
-        if (!form.categoryId && list[0]) {
-          setForm((current) => ({ ...current, categoryId: list[0].id }));
+        const selected =
+          list.find((item) => item.id === seedCategoryId) ?? list[0];
+        if (selected) {
+          setForm((current) => ({
+            ...current,
+            categoryId: current.categoryId || selected.id,
+          }));
+          setCategoryQuery(selected.name);
         }
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [seedCategoryId]);
 
   const originalPrice = Number(form.originalPrice) || 0;
   const discountPercent = Number(form.discountPercent) || 0;
@@ -90,8 +101,40 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  const selectedCategory = categories.find(
+    (item) => item.id === form.categoryId,
+  );
+  const filteredCategories = categories.filter((item) =>
+    item.name.toLowerCase().includes(categoryQuery.trim().toLowerCase()),
+  );
+  const canCreateCategory =
+    categoryQuery.trim().length > 0 &&
+    !categories.some(
+      (item) => item.name.toLowerCase() === categoryQuery.trim().toLowerCase(),
+    );
+
+  async function createCategoryFromQuery() {
+    const name = categoryQuery.trim();
+    if (!name) return;
+    const result = await createCategoryAction({ name });
+    if (!result.ok) {
+      toast.add({
+        title: "Category failed",
+        description: result.error,
+        type: "error",
+      });
+      return;
+    }
+    setCategories((current) => [...current, result.data]);
+    setField("categoryId", result.data.id);
+    setCategoryQuery(result.data.name);
+    setCategoryOpen(false);
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
+    setPending(true);
     const payload = {
       name: form.name,
       description: form.description,
@@ -100,6 +143,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       discountPercent,
       discountLabel: form.discountLabel || null,
       imageUrl: form.image,
+      isPopular: form.isPopular,
     };
 
     const result =
@@ -108,6 +152,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
         : await createProductAction(payload);
 
     if (!result.ok) {
+      setPending(false);
       toast.add({
         title: "Save failed",
         description: result.error,
@@ -120,6 +165,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       title: mode === "edit" ? "Product saved" : "Product created",
       type: "success",
     });
+    setPending(false);
     router.push("/admin/product");
     router.refresh();
   }
@@ -158,80 +204,61 @@ export function ProductForm({ mode, product }: ProductFormProps) {
             <div className="mt-4 flex flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="category">Category</Label>
-                <Select
-                  value={form.categoryId}
-                  onValueChange={(value) => {
-                    if (value) setField("categoryId", value);
-                  }}
-                >
-                  <SelectTrigger
-                    id="category"
-                    className="h-10 w-full rounded-2xl border-border bg-background"
-                  >
-                    <SelectValue placeholder="Select a category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex gap-2">
+                <div className="relative">
                   <Input
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    placeholder="New category name"
-                    className="h-9 rounded-2xl"
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="rounded-2xl"
-                    onClick={async () => {
-                      if (!newCategory.trim()) return;
-                      const result = await createCategoryAction({
-                        name: newCategory.trim(),
-                      });
-                      if (!result.ok) {
-                        toast.add({
-                          title: "Category failed",
-                          description: result.error,
-                          type: "error",
-                        });
-                        return;
-                      }
-                      setCategories((current) => [...current, result.data]);
-                      setField("categoryId", result.data.id);
-                      setNewCategory("");
+                    id="category"
+                    value={
+                      categoryOpen
+                        ? categoryQuery
+                        : (selectedCategory?.name ?? categoryQuery)
+                    }
+                    onChange={(event) => {
+                      setCategoryQuery(event.target.value);
+                      setCategoryOpen(true);
                     }}
-                  >
-                    Add
-                  </Button>
+                    onFocus={() => {
+                      setCategoryQuery(selectedCategory?.name ?? "");
+                      setCategoryOpen(true);
+                    }}
+                    placeholder="Search or type a new category"
+                    className="h-10 rounded-2xl bg-background"
+                    autoComplete="off"
+                  />
+                  {categoryOpen ? (
+                    <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-2xl border border-border bg-popover p-1 shadow-lg">
+                      {filteredCategories.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-muted"
+                            onClick={() => {
+                              setField("categoryId", item.id);
+                              setCategoryQuery(item.name);
+                              setCategoryOpen(false);
+                            }}
+                          >
+                            {item.name}
+                          </button>
+                        </li>
+                      ))}
+                      {canCreateCategory ? (
+                        <li>
+                          <button
+                            type="button"
+                            className="w-full rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted"
+                            onClick={() => void createCategoryFromQuery()}
+                          >
+                            Create “{categoryQuery.trim()}”
+                          </button>
+                        </li>
+                      ) : null}
+                    </ul>
+                  ) : null}
                 </div>
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="name">Product Name</Label>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="h-7 rounded-full bg-primary/20 text-xs font-semibold"
-                    onClick={() =>
-                      toast.add({
-                        title: "Rephrase",
-                        description: "AI placeholder — wire later.",
-                        type: "info",
-                      })
-                    }
-                  >
-                    <SparklesIcon data-icon="inline-start" className="size-3.5" />
-                    Rephrase
-                  </Button>
-                </div>
+                <Label htmlFor="name">Product Name</Label>
                 <Input
                   id="name"
                   value={form.name}
@@ -243,25 +270,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="h-7 rounded-full bg-primary/20 text-xs font-semibold"
-                    onClick={() =>
-                      toast.add({
-                        title: "Generate",
-                        description: "AI placeholder — wire later.",
-                        type: "info",
-                      })
-                    }
-                  >
-                    <SparklesIcon data-icon="inline-start" className="size-3.5" />
-                    Generate
-                  </Button>
-                </div>
+                <Label htmlFor="description">Description</Label>
                 <Textarea
                   id="description"
                   value={form.description}
@@ -299,7 +308,9 @@ export function ProductForm({ mode, product }: ProductFormProps) {
               <div className="rounded-2xl border border-border bg-muted/40 p-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="discountPercent">Discount Percent (%)</Label>
+                    <Label htmlFor="discountPercent">
+                      Discount Percent (%)
+                    </Label>
                     <Input
                       id="discountPercent"
                       type="number"
@@ -333,6 +344,19 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                   </span>
                 </p>
               </div>
+              <label
+                htmlFor="product-is-popular"
+                className="flex items-center gap-2 text-sm"
+              >
+                <Checkbox
+                  id="product-is-popular"
+                  checked={form.isPopular}
+                  onCheckedChange={(checked) =>
+                    setField("isPopular", Boolean(checked))
+                  }
+                />
+                Popular item
+              </label>
             </div>
           </section>
         </div>
@@ -427,9 +451,19 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           <Button
             type="submit"
             size="lg"
+            disabled={pending}
             className="h-12 w-full rounded-2xl font-heading text-sm font-extrabold uppercase"
           >
-            {mode === "create" ? "Create Product" : "Save Changes"}
+            {pending ? (
+              <>
+                <Loader2Icon className="size-4 animate-spin" />
+                {mode === "create" ? "Creating…" : "Saving…"}
+              </>
+            ) : mode === "create" ? (
+              "Create Product"
+            ) : (
+              "Save Changes"
+            )}
           </Button>
         </div>
       </div>

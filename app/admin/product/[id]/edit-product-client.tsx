@@ -21,6 +21,7 @@ export function EditProductClient() {
         discountLabel: string | null;
         imageUrl: string;
         imageKey?: string | null;
+        isPopular?: boolean;
       }
     | null
     | undefined

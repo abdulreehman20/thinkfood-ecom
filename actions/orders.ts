@@ -1,32 +1,38 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import type { OrderStatus, PaymentStatus } from "@prisma/client";
-import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { revalidatePath } from "next/cache";
+import { siteConfig } from "@/config/site";
 import {
+  type AppOrderStatus,
+  canTransitionOrderStatus,
+} from "@/constants/order-status";
+import {
+  type AppPaymentStatus,
+  canTransitionPaymentStatus,
+} from "@/constants/payment-status";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type AuthUser,
   isVerifiedForSensitiveActions,
   requireAdmin,
   requireUser,
-  type AuthUser,
 } from "@/lib/auth";
-import {
-  canTransitionOrderStatus,
-  type AppOrderStatus,
-} from "@/constants/order-status";
-import {
-  canTransitionPaymentStatus,
-  type AppPaymentStatus,
-} from "@/constants/payment-status";
-import { computeSalePrice } from "@/lib/utils/money";
+import { computeOrderTotals } from "@/lib/utils/order-pricing";
+import { getDeliveryAreaById } from "@/repositories/delivery";
+import { notifyAdmins } from "@/repositories/notifications";
 import {
   createOrder,
   getOrderById,
   getTodayOrderMetrics,
+  getUserOrderByNumber,
   listOrders,
+  listUserOrders,
   updateOrderStatus,
   updatePaymentStatus,
 } from "@/repositories/orders";
 import { getProductById } from "@/repositories/products";
+import { getTaxPercent } from "@/repositories/settings";
 import {
   orderListQuerySchema,
   placeOrderSchema,
@@ -38,6 +44,7 @@ function revalidateOrders() {
   revalidatePath("/admin/orders");
   revalidatePath("/admin/dashboard");
   revalidatePath("/history");
+  revalidatePath("/checkout");
 }
 
 export async function listOrdersAction(raw: unknown) {
@@ -45,9 +52,7 @@ export async function listOrdersAction(raw: unknown) {
   const parsed = orderListQuerySchema.safeParse(raw ?? {});
   if (!parsed.success) return fail("Invalid query");
   const status =
-    parsed.data.status === "all"
-      ? "all"
-      : (parsed.data.status as OrderStatus);
+    parsed.data.status === "all" ? "all" : (parsed.data.status as OrderStatus);
   const data = await listOrders({
     ...parsed.data,
     status,
@@ -58,6 +63,18 @@ export async function listOrdersAction(raw: unknown) {
 export async function getOrderAction(id: string) {
   await requireAdmin();
   const order = await getOrderById(id);
+  if (!order) return fail("Order not found");
+  return ok(order);
+}
+
+export async function listMyOrdersAction() {
+  const session = await requireUser();
+  return ok(await listUserOrders(session.user.id));
+}
+
+export async function getMyOrderAction(orderNumber: string) {
+  const session = await requireUser();
+  const order = await getUserOrderByNumber(session.user.id, orderNumber);
   if (!order) return fail("Order not found");
   return ok(order);
 }
@@ -148,20 +165,36 @@ export async function placeOrderAction(
     const parsed = placeOrderSchema.safeParse(raw);
     if (!parsed.success) return fail("Invalid order");
 
+    const email = parsed.data.customerEmail?.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return fail("Invalid email address");
+    }
+
+    if (parsed.data.fulfillmentType === "DELIVERY") {
+      if (!parsed.data.deliveryAreaId) return fail("Select a delivery area");
+      if (!parsed.data.landmark?.trim())
+        return fail("Nearest landmark is required");
+    }
+
     const lineItems = [];
-    let subtotal = 0;
-    let discountTotal = 0;
+    const pricingLines = [];
 
     for (const item of parsed.data.items) {
       const product = await getProductById(item.productId);
       if (!product || !product.isActive) {
         return fail(`Product unavailable: ${item.productId}`);
       }
-      const unitPrice = product.salePrice;
+      const hasDiscount =
+        typeof product.discountPercent === "number" &&
+        product.discountPercent > 0;
+      const unitPrice = hasDiscount ? product.salePrice : product.price;
       const original = product.price;
       const lineTotal = unitPrice * item.quantity;
-      subtotal += original * item.quantity;
-      discountTotal += (original - unitPrice) * item.quantity;
+      pricingLines.push({
+        unitPrice,
+        originalUnitPrice: original,
+        quantity: item.quantity,
+      });
       lineItems.push({
         productId: product.id,
         name: product.name,
@@ -171,31 +204,66 @@ export async function placeOrderAction(
         lineTotal,
         specialInstructions: item.specialInstructions,
       });
-      void computeSalePrice;
     }
 
-    const taxTotal = Math.round(subtotal * 0.15);
-    const deliveryFee =
-      parsed.data.fulfillmentType === "DELIVERY" ? 180 : 0;
-    const total = subtotal - discountTotal + taxTotal + deliveryFee;
+    const taxPercent = await getTaxPercent();
+    let deliveryFee = 0;
+    let deliveryAreaId: string | null = null;
+    let deliveryAreaName: string | null = null;
+    let shippingAddress = parsed.data.shippingAddress.trim();
+
+    if (parsed.data.fulfillmentType === "DELIVERY") {
+      const areaId = parsed.data.deliveryAreaId;
+      if (!areaId) return fail("Select a delivery area");
+      const area = await getDeliveryAreaById(areaId);
+      if (!area) return fail("Delivery area is unavailable");
+      deliveryFee = area.fee;
+      deliveryAreaId = area.id;
+      deliveryAreaName = area.name;
+    } else {
+      shippingAddress = `${siteConfig.address}, ${siteConfig.city}`;
+    }
+
+    const totals = computeOrderTotals(
+      pricingLines,
+      parsed.data.fulfillmentType,
+      { taxPercent, deliveryFee },
+    );
 
     const order = await createOrder({
       user: { connect: { id: user.id } },
       customerName: parsed.data.customerName,
       customerPhone: parsed.data.customerPhone,
-      shippingAddress: parsed.data.shippingAddress,
+      customerEmail: email || null,
+      shippingAddress,
+      landmark:
+        parsed.data.fulfillmentType === "PICKUP"
+          ? parsed.data.landmark?.trim() || "Pickup"
+          : (parsed.data.landmark?.trim() ?? ""),
+      deliveryInstructions: parsed.data.deliveryInstructions?.trim() || null,
       paymentType: parsed.data.paymentType,
       paymentStatus: "PENDING",
       status: "PLACED",
       fulfillmentType: parsed.data.fulfillmentType,
-      subtotal,
-      discountTotal,
-      taxTotal,
-      deliveryFee,
-      total,
+      deliveryArea: deliveryAreaId
+        ? { connect: { id: deliveryAreaId } }
+        : undefined,
+      deliveryAreaName,
+      subtotal: totals.listSubtotal,
+      discountTotal: totals.discountTotal,
+      taxTotal: totals.taxTotal,
+      deliveryFee: totals.deliveryFee,
+      total: totals.grandTotal,
       items: {
         create: lineItems,
       },
+    });
+
+    await notifyAdmins({
+      type: "order",
+      title: "New order placed",
+      body: `Order #${order.orderNumber} from ${parsed.data.customerName} needs attention.`,
+      href: "/admin/orders",
     });
 
     revalidateOrders();

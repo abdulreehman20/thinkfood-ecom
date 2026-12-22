@@ -23,6 +23,7 @@ function revalidateProducts() {
   revalidatePath("/admin/product");
   revalidatePath("/admin/dashboard");
   revalidatePath("/");
+  revalidatePath("/menu");
 }
 
 export async function listProductsAction(raw: unknown) {

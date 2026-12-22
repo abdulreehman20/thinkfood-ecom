@@ -1,5 +1,22 @@
+import { Suspense } from "react";
 import { OrderHistoryList } from "@/components/storefront";
+import { requireUserOrRedirect } from "@/lib/auth";
+import { listUserOrders } from "@/repositories/orders";
+
+async function HistoryOrders() {
+  const session = await requireUserOrRedirect();
+  const orders = await listUserOrders(session.user.id);
+  return <OrderHistoryList orders={orders} />;
+}
 
 export default function OrderHistoryPage() {
-  return <OrderHistoryList />;
+  return (
+    <Suspense
+      fallback={
+        <p className="text-sm text-muted-foreground">Loading orders…</p>
+      }
+    >
+      <HistoryOrders />
+    </Suspense>
+  );
 }

@@ -5,11 +5,18 @@ export const productInputSchema = z.object({
   description: z.string().max(5000).default(""),
   categoryId: z.string().min(1),
   price: z.coerce.number().int().min(0),
-  discountPercent: z.coerce.number().int().min(0).max(100).optional().nullable(),
+  discountPercent: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(100)
+    .optional()
+    .nullable(),
   discountLabel: z.string().max(40).optional().nullable(),
   imageUrl: z.string().min(1),
   imageKey: z.string().optional().nullable(),
   isActive: z.boolean().optional().default(true),
+  isPopular: z.boolean().optional().default(false),
 });
 
 export const productUpdateSchema = productInputSchema.partial().extend({
@@ -21,7 +28,7 @@ export const productListQuerySchema = z.object({
   categoryId: z.string().optional(),
   discount: z.enum(["all", "with", "without"]).optional().default("all"),
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  pageSize: z.coerce.number().int().min(1).max(100).default(15),
 });
 
 export const bulkIdsSchema = z.object({

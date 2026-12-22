@@ -1,23 +1,43 @@
 "use client";
 
-import {
-  BanknoteIcon,
-  PackageIcon,
-  ShoppingBagIcon,
-  XCircleIcon,
-} from "lucide-react";
+import { BanknoteIcon, PackageIcon, ShoppingBagIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 import { getDashboardAction } from "@/actions/dashboard";
 import {
   AdminKpiCard,
-  AdminPageHeader,
-  OrdersTable,
   type AdminOrderRow,
+  AdminPageHeader,
+  AdminPageSkeleton,
+  OrdersTable,
 } from "@/components/admin";
 import { buttonVariants } from "@/components/ui/button";
-import { formatPkr } from "@/lib/utils/money";
 import { cn } from "@/lib/utils";
+import { formatPkr } from "@/lib/utils/money";
+
+type Highlights = {
+  popularProducts: Array<{
+    id: string;
+    name: string;
+    imageUrl: string;
+    price: number;
+  }>;
+  topAreas: Array<{
+    rank: number;
+    id: string;
+    name: string;
+    fee: number;
+    orderCount: number;
+  }>;
+  recentCustomers: Array<{
+    id: string;
+    name: string;
+    phone: string | null;
+    address: string | null;
+    orderCount: number;
+  }>;
+};
 
 export default function DashboardPage() {
   const [state, setState] = React.useState<{
@@ -27,9 +47,9 @@ export default function DashboardPage() {
       totalProducts: number;
       allTimeRevenue: number;
       allTimeOrders: number;
-      canceledOrders: number;
     };
     todayOrders: { items: AdminOrderRow[] };
+    highlights: Highlights;
   } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -45,6 +65,7 @@ export default function DashboardPage() {
         todayOrders: {
           items: result.data.todayOrders.items as AdminOrderRow[],
         },
+        highlights: result.data.highlights,
       });
     })();
   }, []);
@@ -57,59 +78,133 @@ export default function DashboardPage() {
     );
   }
 
-  if (!state) {
-    return <p className="text-sm text-muted-foreground">Loading dashboard…</p>;
-  }
+  if (!state) return <AdminPageSkeleton />;
 
-  const { kpis, todayOrders } = state;
+  const { kpis, todayOrders, highlights } = state;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-10">
       <AdminPageHeader
         title="Dashboard"
         description="Welcome back — view store analytics and recent orders."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminKpiCard
+          title="All-time revenue"
+          value={formatPkr(kpis.allTimeRevenue)}
+          description="Paid orders since launch."
+          icon={<BanknoteIcon className="size-6" />}
+        />
         <AdminKpiCard
           title="Revenue this month"
           value={formatPkr(kpis.monthRevenue)}
           description="Paid orders this month (Asia/Karachi)."
-          icon={<BanknoteIcon className="size-4" />}
+          icon={<BanknoteIcon className="size-6" />}
         />
         <AdminKpiCard
-          title="Orders this month"
-          value={kpis.monthOrders}
-          description="Orders placed this month."
-          icon={<ShoppingBagIcon className="size-4" />}
+          title="This month / Total orders"
+          value={`${kpis.monthOrders} M / ${kpis.allTimeOrders} O`}
+          description="Orders this month versus all-time."
+          icon={<ShoppingBagIcon className="size-6" />}
         />
         <AdminKpiCard
           title="Total products"
           value={kpis.totalProducts}
           description="Products in store catalog."
-          icon={<PackageIcon className="size-4" />}
+          icon={<PackageIcon className="size-6" />}
         />
-        <AdminKpiCard
-          title="Overview"
-          value={formatPkr(kpis.allTimeRevenue)}
-          description="All-time paid revenue."
-          icon={<XCircleIcon className="size-4" />}
-        >
-          <dl className="mt-3 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-            <div className="flex justify-between gap-2">
-              <dt>Total orders</dt>
-              <dd className="font-semibold text-foreground">
-                {kpis.allTimeOrders}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt>Canceled</dt>
-              <dd className="font-semibold text-foreground">
-                {kpis.canceledOrders}
-              </dd>
-            </div>
-          </dl>
-        </AdminKpiCard>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h2 className="font-heading text-sm font-extrabold uppercase">
+            Popular products
+          </h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {highlights.popularProducts.length === 0 ? (
+              <li className="text-sm text-muted-foreground">
+                Mark products as popular to feature them here.
+              </li>
+            ) : (
+              highlights.popularProducts.map((product) => (
+                <li key={product.id} className="flex items-center gap-3">
+                  <div className="relative size-12 overflow-hidden rounded-xl bg-muted">
+                    <Image
+                      src={product.imageUrl}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="48px"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {product.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatPkr(product.price)}
+                    </p>
+                  </div>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h2 className="font-heading text-sm font-extrabold uppercase">
+            Top delivery areas
+          </h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {highlights.topAreas.length === 0 ? (
+              <li className="text-sm text-muted-foreground">
+                Add delivery areas to see them here.
+              </li>
+            ) : (
+              highlights.topAreas.map((area) => (
+                <li
+                  key={area.id}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="text-muted-foreground">{area.rank}.</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {area.name}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {area.orderCount} · {formatPkr(area.fee)}
+                  </span>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h2 className="font-heading text-sm font-extrabold uppercase">
+            Recent customers
+          </h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {highlights.recentCustomers.length === 0 ? (
+              <li className="text-sm text-muted-foreground">
+                No customers yet.
+              </li>
+            ) : (
+              highlights.recentCustomers.map((customer) => (
+                <li key={customer.id} className="text-sm">
+                  <p className="font-medium">{customer.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {customer.phone ?? "No phone"} · {customer.orderCount}{" "}
+                    orders
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {customer.address ?? "No address"}
+                  </p>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
       </div>
 
       <OrdersTable

@@ -22,7 +22,7 @@ function publicOrderNumber() {
 
 export async function listOrders(params: OrderListParams = {}) {
   const page = params.page ?? 1;
-  const pageSize = params.pageSize ?? 25;
+  const pageSize = params.pageSize ?? 15;
   const where: Prisma.OrderWhereInput = {};
 
   if (params.query?.trim()) {
@@ -31,6 +31,7 @@ export async function listOrders(params: OrderListParams = {}) {
       { orderNumber: { contains: q, mode: "insensitive" } },
       { customerName: { contains: q, mode: "insensitive" } },
       { customerPhone: { contains: q, mode: "insensitive" } },
+      { shippingAddress: { contains: q, mode: "insensitive" } },
     ];
   }
 
@@ -72,25 +73,56 @@ export async function listOrders(params: OrderListParams = {}) {
 export async function getOrderById(id: string) {
   return db.order.findUnique({
     where: { id },
-    include: { items: true, user: true },
+    include: {
+      items: true,
+      user: true,
+      statusEvents: { orderBy: { createdAt: "asc" } },
+    },
   });
 }
 
 export async function getOrderByNumber(orderNumber: string) {
   return db.order.findUnique({
     where: { orderNumber },
+    include: { items: true, statusEvents: { orderBy: { createdAt: "asc" } } },
+  });
+}
+
+export async function listUserOrders(userId: string) {
+  return db.order.findMany({
+    where: { userId },
     include: { items: true },
+    orderBy: { placedAt: "desc" },
+  });
+}
+
+export async function getUserOrderByNumber(
+  userId: string,
+  orderNumber: string,
+) {
+  return db.order.findFirst({
+    where: { userId, orderNumber },
+    include: {
+      items: true,
+      statusEvents: { orderBy: { createdAt: "asc" } },
+    },
   });
 }
 
 export async function updateOrderStatus(id: string, status: OrderStatus) {
-  return db.order.update({
-    where: { id },
-    data: {
-      status,
-      canceledAt: status === "CANCELED" ? new Date() : undefined,
-    },
-    include: { items: true },
+  return db.$transaction(async (tx) => {
+    const updated = await tx.order.update({
+      where: { id },
+      data: {
+        status,
+        canceledAt: status === "CANCELED" ? new Date() : undefined,
+      },
+      include: { items: true },
+    });
+    await tx.orderStatusEvent.create({
+      data: { orderId: id, status },
+    });
+    return updated;
   });
 }
 
@@ -105,15 +137,22 @@ export async function updatePaymentStatus(
   });
 }
 
-export async function createOrder(data: Prisma.OrderCreateInput) {
+export async function createOrder(
+  data: Omit<Prisma.OrderCreateInput, "orderNumber">,
+) {
   let orderNumber = publicOrderNumber();
   while (await db.order.findUnique({ where: { orderNumber } })) {
     orderNumber = publicOrderNumber();
   }
-  return db.order.create({
-    data: { ...data, orderNumber },
+  const order = await db.order.create({
+    data: {
+      ...data,
+      orderNumber,
+      statusEvents: { create: { status: "PLACED" } },
+    },
     include: { items: true },
   });
+  return order;
 }
 
 export async function getTodayOrderMetrics() {

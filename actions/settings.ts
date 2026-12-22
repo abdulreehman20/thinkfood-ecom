@@ -1,28 +1,57 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { auth, requireAdmin } from "@/lib/auth";
+import { getStoreSettings, upsertTaxPercent } from "@/repositories/settings";
 import { countAdmins } from "@/repositories/users";
+import { changeEmailSchema, changePasswordSchema } from "@/validations/auth";
 import {
   revokeSessionSchema,
+  taxPercentSchema,
   updateAdminNameSchema,
 } from "@/validations/settings";
-import { changeEmailSchema, changePasswordSchema } from "@/validations/auth";
 
 export async function getAdminSettingsAction() {
   const session = await requireAdmin();
-  const sessions = await auth.api.listSessions({
-    headers: await headers(),
-  });
+  const settings = await getStoreSettings();
+  let sessions: Awaited<ReturnType<typeof auth.api.listSessions>> = [];
+  try {
+    sessions = await auth.api.listSessions({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("[settings] listSessions", error);
+  }
   return ok({
     user: {
       id: session.user.id,
       name: session.user.name,
       email: session.user.email,
+      phoneNumber:
+        (session.user as { phoneNumber?: string | null }).phoneNumber ?? null,
     },
     sessions,
+    taxPercent: settings.taxPercent,
   });
+}
+
+export async function updateTaxPercentAction(
+  raw: unknown,
+): Promise<ActionResult<{ taxPercent: number }>> {
+  try {
+    await requireAdmin();
+    const parsed = taxPercentSchema.safeParse(raw);
+    if (!parsed.success) return fail("Invalid tax percentage");
+    const settings = await upsertTaxPercent(parsed.data.taxPercent);
+    revalidatePath("/");
+    revalidatePath("/checkout");
+    return ok({ taxPercent: settings.taxPercent });
+  } catch (error) {
+    console.error("[settings] tax", error);
+    return fail(error instanceof Error ? error.message : "Update failed");
+  }
 }
 
 export async function updateAdminNameAction(
@@ -60,7 +89,9 @@ export async function changeAdminPasswordAction(
     return ok({ done: true });
   } catch (error) {
     console.error("[settings] changePassword", error);
-    return fail(error instanceof Error ? error.message : "Password change failed");
+    return fail(
+      error instanceof Error ? error.message : "Password change failed",
+    );
   }
 }
 

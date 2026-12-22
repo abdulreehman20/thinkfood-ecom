@@ -2,7 +2,7 @@
 
 import { FlameIcon } from "lucide-react";
 import { ProductCard } from "@/components/storefront/product-card";
-import type { MenuProduct } from "@/lib/dummy/menu";
+import type { MenuProduct } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
 
 type PopularItemsProps = {
@@ -35,7 +35,7 @@ export function PopularItems({
 
       {products.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-          No popular items match your search.
+          No popular items yet.
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3">

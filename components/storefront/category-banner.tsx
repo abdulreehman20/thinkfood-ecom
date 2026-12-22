@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { MenuCategory } from "@/lib/dummy/menu";
+import type { MenuCategory } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
 
 type CategoryBannerProps = {
@@ -19,6 +19,7 @@ export function CategoryBanner({ category, className }: CategoryBannerProps) {
         src={category.bannerImage}
         alt={category.label}
         fill
+        unoptimized={category.bannerImage.startsWith("http")}
         className="object-cover"
         sizes="(max-width: 1280px) 100vw, 1280px"
       />
