@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { OrderHistoryList } from "@/components/storefront";
+import { OrderHistorySkeleton } from "@/components/storefront/storefront-skeletons";
 import { requireUserOrRedirect } from "@/lib/auth";
 import { listUserOrders } from "@/repositories/orders";
 
@@ -11,11 +12,7 @@ async function HistoryOrders() {
 
 export default function OrderHistoryPage() {
   return (
-    <Suspense
-      fallback={
-        <p className="text-sm text-muted-foreground">Loading orders…</p>
-      }
-    >
+    <Suspense fallback={<OrderHistorySkeleton />}>
       <HistoryOrders />
     </Suspense>
   );

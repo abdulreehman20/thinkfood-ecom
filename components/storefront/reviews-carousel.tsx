@@ -68,7 +68,7 @@ export function ReviewsCarousel({ reviews, className }: ReviewsCarouselProps) {
       <div className="mb-5 flex flex-col gap-1">
         <h2
           id="reviews-heading"
-          className="font-heading text-2xl font-extrabold uppercase tracking-tight sm:text-3xl"
+          className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl"
         >
           What guests say
         </h2>
@@ -97,7 +97,7 @@ export function ReviewsCarousel({ reviews, className }: ReviewsCarouselProps) {
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <figcaption className="truncate font-heading text-sm font-bold uppercase">
+                    <figcaption className="truncate font-heading text-sm font-bold">
                       {review.authorName}
                     </figcaption>
                     <div className="mt-1 flex flex-wrap items-center gap-2">

@@ -3,7 +3,9 @@
 import { PencilIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { updatePhoneAction } from "@/actions/auth";
 import { deleteAdminAccountGuardAction } from "@/actions/settings";
+import { EmailOtpFields } from "@/components/auth/email-otp-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,9 +47,7 @@ function Card({
     <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-heading text-sm font-extrabold uppercase">
-            {title}
-          </h2>
+          <h2 className="font-heading text-sm font-extrabold">{title}</h2>
           {description ? (
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           ) : null}
@@ -72,7 +72,6 @@ export function AccountSettingsCards({
   const [phone, setPhone] = React.useState(
     (user as { phoneNumber?: string | null } | undefined)?.phoneNumber ?? "",
   );
-  const [otp, setOtp] = React.useState("");
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [sessions, setSessions] = React.useState<SessionRow[]>([]);
@@ -80,6 +79,8 @@ export function AccountSettingsCards({
   const [tax, setTax] = React.useState(String(taxPercent));
   const [taxEditing, setTaxEditing] = React.useState(false);
   const [pending, setPending] = React.useState(false);
+  const [emailOtp, setEmailOtp] = React.useState("");
+  const [pendingEmail, setPendingEmail] = React.useState("");
 
   React.useEffect(() => {
     if (!user) return;
@@ -131,50 +132,65 @@ export function AccountSettingsCards({
   }
 
   async function saveEmail() {
+    const nextEmail = email.trim();
+    if (!nextEmail || nextEmail === user?.email) {
+      toast.add({
+        title: "Enter a new email",
+        type: "error",
+      });
+      return;
+    }
     setPending(true);
-    const result = await authClient.changeEmail({
-      newEmail: email.trim(),
-      callbackURL: variant === "admin" ? "/admin/settings" : "/users",
+    const result = await authClient.emailOtp.requestEmailChange({
+      newEmail: nextEmail,
     });
     setPending(false);
+    if (result.error) {
+      toast.add({
+        title: "Email change failed",
+        description: result.error.message,
+        type: "error",
+      });
+      return;
+    }
+    setPendingEmail(nextEmail);
+    setEmailOtp("");
     toast.add({
-      title: result.error ? "Email change failed" : "Check your email",
-      description: result.error?.message ?? "A confirmation link was sent.",
-      type: result.error ? "error" : "success",
+      title: "Check your email",
+      description: "Enter the verification code sent to the new address.",
+      type: "success",
     });
   }
 
-  async function sendPhoneOtp() {
+  async function confirmEmail() {
     setPending(true);
-    const result = await authClient.phoneNumber.sendOtp({
-      phoneNumber: phone.trim(),
+    const result = await authClient.emailOtp.changeEmail({
+      newEmail: pendingEmail,
+      otp: emailOtp.trim(),
     });
     setPending(false);
     toast.add({
-      title: result.error ? "OTP failed" : "OTP sent",
-      description:
-        result.error?.message ?? "Check the server console for the stub code.",
-      type: result.error ? "error" : "success",
-    });
-  }
-
-  async function verifyPhone() {
-    setPending(true);
-    const result = await authClient.phoneNumber.verify({
-      phoneNumber: phone.trim(),
-      code: otp.trim(),
-      updatePhoneNumber: true,
-    });
-    setPending(false);
-    toast.add({
-      title: result.error ? "Verify failed" : "Phone updated",
+      title: result.error ? "Email change failed" : "Email updated",
       description: result.error?.message,
       type: result.error ? "error" : "success",
     });
     if (!result.error) {
-      setOtp("");
+      setPendingEmail("");
+      setEmailOtp("");
       refetch();
     }
+  }
+
+  async function savePhone() {
+    setPending(true);
+    const result = await updatePhoneAction({ phoneNumber: phone.trim() });
+    setPending(false);
+    toast.add({
+      title: result.ok ? "Phone updated" : "Phone update failed",
+      description: result.ok ? undefined : result.error,
+      type: result.ok ? "success" : "error",
+    });
+    if (result.ok) refetch();
   }
 
   async function savePassword() {
@@ -258,7 +274,7 @@ export function AccountSettingsCards({
     <div className="flex flex-col gap-4">
       <Card title="Name" description="This is how you appear on orders.">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="settings-name">Full name</Label>
+          <Label htmlFor="settings-name">Full Name</Label>
           <Input
             id="settings-name"
             value={name}
@@ -267,18 +283,18 @@ export function AccountSettingsCards({
           />
           <Button
             type="button"
-            className="mt-2 w-fit font-heading text-xs font-extrabold uppercase"
+            className="mt-2 w-fit font-heading text-xs font-extrabold"
             disabled={pending}
             onClick={() => void saveName()}
           >
-            Save name
+            Change
           </Button>
         </div>
       </Card>
 
       <Card
         title="Email"
-        description="Changing email sends a confirmation link."
+        description="Changing email sends a verification code."
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor="settings-email">Email</Label>
@@ -289,51 +305,58 @@ export function AccountSettingsCards({
             onChange={(event) => setEmail(event.target.value)}
             className="h-10 rounded-2xl"
           />
-          <Button
-            type="button"
-            className="mt-2 w-fit font-heading text-xs font-extrabold uppercase"
-            disabled={pending}
-            onClick={() => void saveEmail()}
-          >
-            Update email
-          </Button>
+          {pendingEmail ? (
+            <>
+              <EmailOtpFields
+                id="settings-email-otp"
+                value={emailOtp}
+                onChange={setEmailOtp}
+                email={pendingEmail}
+              />
+              <Button
+                type="button"
+                className="mt-2 w-fit font-heading text-xs font-extrabold"
+                disabled={pending || emailOtp.trim().length !== 6}
+                onClick={() => void confirmEmail()}
+              >
+                Verify
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              className="mt-2 w-fit font-heading text-xs font-extrabold"
+              disabled={pending}
+              onClick={() => void saveEmail()}
+            >
+              Update
+            </Button>
+          )}
         </div>
       </Card>
 
-      {variant === "admin" ? (
-        <Card title="Phone" description="Verify with a one-time code.">
+      {variant === "customer" ? (
+        <Card
+          title="Phone"
+          description="Use this number to sign in. No code is required."
+        >
           <div className="flex flex-col gap-2">
             <Label htmlFor="settings-phone">Phone</Label>
             <Input
               id="settings-phone"
+              type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              className="h-10 rounded-2xl"
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={() => void sendPhoneOtp()}
-              >
-                Send OTP
-              </Button>
-            </div>
-            <Label htmlFor="settings-otp">OTP</Label>
-            <Input
-              id="settings-otp"
-              value={otp}
-              onChange={(event) => setOtp(event.target.value)}
+              placeholder="Enter your phone"
               className="h-10 rounded-2xl"
             />
             <Button
               type="button"
-              className="w-fit font-heading text-xs font-extrabold uppercase"
+              className="mt-2 w-fit font-heading text-xs font-extrabold"
               disabled={pending}
-              onClick={() => void verifyPhone()}
+              onClick={() => void savePhone()}
             >
-              Verify phone
+              Update
             </Button>
           </div>
         </Card>
@@ -342,7 +365,7 @@ export function AccountSettingsCards({
       <Card title="Password">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-current-password">Current password</Label>
+            <Label htmlFor="settings-current-password">Current Password</Label>
             <Input
               id="settings-current-password"
               type="password"
@@ -352,7 +375,7 @@ export function AccountSettingsCards({
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-new-password">New password</Label>
+            <Label htmlFor="settings-new-password">New Password</Label>
             <Input
               id="settings-new-password"
               type="password"
@@ -363,17 +386,17 @@ export function AccountSettingsCards({
           </div>
           <Button
             type="button"
-            className="w-fit font-heading text-xs font-extrabold uppercase"
+            className="w-fit font-heading text-xs font-extrabold"
             disabled={pending}
             onClick={() => void savePassword()}
           >
-            Change password
+            Change
           </Button>
         </div>
       </Card>
 
       <Card
-        title="Linked accounts"
+        title="Linked Accounts"
         description={
           googleLinked ? "Google is connected." : "Google is not connected."
         }
@@ -409,7 +432,7 @@ export function AccountSettingsCards({
           }
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-tax">Tax percentage</Label>
+            <Label htmlFor="settings-tax">Tax Percentage</Label>
             <Input
               id="settings-tax"
               type="number"
@@ -423,7 +446,7 @@ export function AccountSettingsCards({
             {taxEditing ? (
               <Button
                 type="button"
-                className="w-fit font-heading text-xs font-extrabold uppercase"
+                className="w-fit font-heading text-xs font-extrabold"
                 onClick={() => {
                   void (async () => {
                     await onTaxSave?.(Number(tax));
@@ -431,7 +454,7 @@ export function AccountSettingsCards({
                   })();
                 }}
               >
-                Save tax
+                Save Tax
               </Button>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -477,7 +500,7 @@ export function AccountSettingsCards({
       </Card>
 
       <Card
-        title="Delete account"
+        title="Delete Account"
         description="This permanently removes your ThinkFood login."
       >
         <Button
@@ -485,7 +508,7 @@ export function AccountSettingsCards({
           variant="destructive"
           onClick={() => void deleteAccount()}
         >
-          Delete account
+          Delete Account
         </Button>
       </Card>
     </div>

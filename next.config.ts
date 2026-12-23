@@ -10,6 +10,15 @@ const nextConfig: NextConfig = {
   ],
   experimental: {
     agentFeedback: true,
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
+  },
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "**.neon.tech" },
+      { protocol: "https", hostname: "**.amazonaws.com" },
+    ],
   },
   cacheComponents: true,
   partialPrefetching: true,

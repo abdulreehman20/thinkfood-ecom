@@ -30,7 +30,7 @@ export async function submitContactAction(
     const message = await createContactMessage(parsed.data);
     await notifyAdmins({
       type: "contact",
-      title: "New contact message",
+      title: "New contact",
       body: `${message.name}: ${message.message}`,
       href: "/admin/contact",
     });

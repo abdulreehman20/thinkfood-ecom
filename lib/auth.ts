@@ -1,17 +1,12 @@
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
-import { phoneNumber } from "better-auth/plugins";
+import { emailOTP, phoneNumber } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type AppRole, ROLES } from "@/constants/roles";
 import { db } from "@/lib/db";
-
-/**
- * Verification policy:
- * Sensitive storefront actions (place order, account delete) require
- * emailVerified === true OR phoneNumberVerified === true.
- */
+import { sendOtpEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, {
@@ -29,19 +24,13 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     requireEmailVerification: true,
-    sendVerificationEmail: async ({
-      user,
-      url,
-    }: {
-      user: { email: string };
-      url: string;
-    }) => {
-      // Stub — wire Resend/SMTP later
-      console.info("[auth] verification email", user.email, url);
-    },
     sendResetPassword: async ({ user, url }) => {
       console.info("[auth] reset password", user.email, url);
     },
+  },
+  emailVerification: {
+    autoSignInAfterVerification: true,
+    sendOnSignIn: true,
   },
   socialProviders: {
     ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
@@ -74,17 +63,6 @@ export const auth = betterAuth({
     },
     changeEmail: {
       enabled: true,
-      sendChangeEmailVerification: async ({
-        user,
-        newEmail,
-        url,
-      }: {
-        user: { email: string };
-        newEmail: string;
-        url: string;
-      }) => {
-        console.info("[auth] change email OTP/link", user.email, newEmail, url);
-      },
     },
   },
   databaseHooks: {
@@ -104,6 +82,16 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 300,
+      sendVerificationOnSignUp: true,
+      overrideDefaultEmailVerification: true,
+      changeEmail: { enabled: true },
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendOtpEmail({ email, otp, type });
+      },
+    }),
     phoneNumber({
       sendOTP: async ({ phoneNumber: phone, code }) => {
         // Stub SMS — log in development only
@@ -114,7 +102,7 @@ export const auth = betterAuth({
           `${phone.replace(/\D/g, "")}@phone.thinkfood.local`,
         getTempName: (phone) => phone,
       },
-      requireVerification: true,
+      requireVerification: false,
     }),
     nextCookies(),
   ],
@@ -186,8 +174,4 @@ export async function requireAdminOrRedirect() {
     redirect("/");
   }
   return session as Session & { user: AuthUser };
-}
-
-export function isVerifiedForSensitiveActions(user: AuthUser): boolean {
-  return Boolean(user.emailVerified || user.phoneNumberVerified);
 }

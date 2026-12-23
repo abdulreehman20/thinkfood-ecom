@@ -32,12 +32,12 @@ export function FaqsSection({
     >
       <div className="mx-auto w-full max-w-3xl">
         <div className="mb-8 text-center">
-          <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-primary">
+          <p className="font-heading text-xs font-bold tracking-[0.2em] text-primary">
             Support
           </p>
           <h2
             id="faqs-heading"
-            className="mt-2 font-heading text-3xl font-extrabold uppercase tracking-tight sm:text-4xl"
+            className="mt-2 font-heading text-3xl font-extrabold tracking-tight sm:text-4xl"
           >
             Frequently Asked Questions
           </h2>
@@ -60,7 +60,7 @@ export function FaqsSection({
                   <PlusIcon className="size-3.5 group-aria-expanded/accordion-trigger:hidden" />
                   <MinusIcon className="hidden size-3.5 group-aria-expanded/accordion-trigger:inline" />
                 </span>
-                <span className="flex-1 font-heading text-sm font-bold uppercase tracking-wide text-foreground sm:text-base">
+                <span className="flex-1 font-heading text-sm font-bold tracking-wide text-foreground sm:text-base">
                   {faq.question}
                 </span>
               </AccordionTrigger>

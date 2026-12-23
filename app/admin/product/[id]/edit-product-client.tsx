@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import * as React from "react";
 import { getProductAction } from "@/actions/products";
 import { ProductForm } from "@/components/admin/product-form";
+import { ProductFormSkeleton } from "@/components/storefront/storefront-skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -39,24 +40,18 @@ export function EditProductClient() {
   }, [params.id]);
 
   if (product === undefined) {
-    return (
-      <div className="rounded-2xl border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading product…
-      </div>
-    );
+    return <ProductFormSkeleton />;
   }
 
   if (!product) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border bg-muted/40 px-6 text-center">
-        <p className="font-heading text-lg font-extrabold uppercase">
-          Product not found
-        </p>
+        <p className="font-heading text-lg font-extrabold">Product not found</p>
         <Link
           href="/admin/product"
           className={cn(
             buttonVariants({ size: "lg" }),
-            "font-heading text-xs font-extrabold uppercase",
+            "font-heading text-xs font-extrabold",
           )}
         >
           Back to products

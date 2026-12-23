@@ -1,7 +1,7 @@
 "use client";
 
 import { PlusIcon } from "lucide-react";
-import Image from "next/image";
+import { ProductImage } from "@/components/product-image";
 import type { MenuProduct } from "@/lib/catalog/types";
 import { formatRs } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
@@ -24,39 +24,37 @@ export function CatalogProductCard({
   return (
     <article
       className={cn(
-        "flex gap-3 rounded-2xl border border-border bg-white p-3 shadow-sm",
+        "flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm",
         className,
       )}
     >
       <button
         type="button"
-        className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:size-28"
+        className="relative aspect-[4/3] w-full overflow-hidden bg-muted"
         onClick={() => onAdd(product)}
         aria-label={`View ${product.name}`}
       >
-        <Image
+        <ProductImage
           src={product.image}
           alt={product.name}
-          fill
-          unoptimized={product.image.startsWith("http")}
-          className="object-cover"
-          sizes="112px"
+          fit="contain"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
       </button>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col p-3">
         <button
           type="button"
           className="text-left"
           onClick={() => onAdd(product)}
         >
-          <h3 className="font-heading text-sm font-extrabold uppercase tracking-wide">
+          <h3 className="font-heading text-sm font-extrabold tracking-wide">
             {product.name}
           </h3>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
             {product.description}
           </p>
         </button>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <span className="inline-flex items-center gap-1.5 text-sm">
             {hasDiscount ? (
               <>

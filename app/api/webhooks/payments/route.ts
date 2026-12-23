@@ -24,16 +24,25 @@ export async function POST(request: Request) {
   try {
     payload = JSON.parse(rawBody) as { orderNumber?: string; status?: string };
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid JSON" },
+      { status: 400 },
+    );
   }
 
   if (!payload.orderNumber) {
-    return NextResponse.json({ ok: false, error: "Missing orderNumber" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Missing orderNumber" },
+      { status: 400 },
+    );
   }
 
   const order = await getOrderByNumber(payload.orderNumber);
   if (!order) {
-    return NextResponse.json({ ok: false, error: "Order not found" }, { status: 404 });
+    return NextResponse.json(
+      { ok: false, error: "Order not found" },
+      { status: 404 },
+    );
   }
 
   // Idempotent: already paid → success

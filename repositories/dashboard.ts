@@ -1,5 +1,6 @@
 import { ROLES } from "@/constants/roles";
 import { db } from "@/lib/db";
+import { formatDisplayName } from "@/lib/format-display-name";
 import {
   karachiDateKey,
   karachiDayBounds,
@@ -64,7 +65,7 @@ export async function getDashboardHighlights() {
       orderBy: { createdAt: "desc" },
       take: 6,
     }),
-    listTopDeliveryAreas(6),
+    listTopDeliveryAreas(10),
     db.user.findMany({
       where: { role: ROLES.USER },
       include: {
@@ -84,7 +85,7 @@ export async function getDashboardHighlights() {
   return {
     popularProducts: popularProducts.map((product) => ({
       id: product.id,
-      name: product.name,
+      name: formatDisplayName(product.name),
       imageUrl: product.imageUrl,
       price:
         product.discountPercent && product.discountPercent > 0

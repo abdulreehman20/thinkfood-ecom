@@ -42,9 +42,7 @@ export function OrderSummaryTotals({ totals, className }: OrderSummaryProps) {
         </div>
       ) : null}
       <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-3">
-        <span className="font-heading text-sm font-extrabold uppercase">
-          Grand Total
-        </span>
+        <span className="font-heading text-sm font-extrabold">Grand Total</span>
         <span className="font-heading text-lg font-extrabold tabular-nums">
           {formatRs(totals.grandTotal)}
         </span>
@@ -68,7 +66,7 @@ export function OrderSavingsBoard({
         className,
       )}
     >
-      <p className="font-heading text-sm font-extrabold uppercase tracking-wide">
+      <p className="font-heading text-sm font-extrabold tracking-wide">
         You saved {formatRs(discountTotal)}
       </p>
       <p className="mt-0.5 text-xs text-white/70">

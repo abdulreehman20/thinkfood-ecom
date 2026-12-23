@@ -45,7 +45,7 @@ export function PageBackgroundHero({
 
       <h1
         id="page-hero-title"
-        className="relative z-10 px-6 text-center font-heading text-4xl font-extrabold uppercase tracking-tight text-white sm:text-5xl md:text-6xl"
+        className="relative z-10 px-6 text-center font-heading text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl"
       >
         {title}
       </h1>

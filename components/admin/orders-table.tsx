@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import * as React from "react";
 import {
   updateOrderStatusAction,
@@ -10,6 +9,7 @@ import {
   OrderStatusBadge,
   PaymentStatusBadge,
 } from "@/components/admin/admin-status-badge";
+import { ProductImage } from "@/components/product-image";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +47,7 @@ import {
   PAYMENT_STATUS_LABEL,
   PAYMENT_STATUSES,
 } from "@/constants/payment-status";
+import { formatDisplayName } from "@/lib/format-display-name";
 import { formatPkr } from "@/lib/utils/money";
 
 export type AdminOrderRow = {
@@ -148,7 +149,7 @@ export function OrdersTable({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             {title ? (
-              <h2 className="font-heading text-lg font-extrabold uppercase sm:text-xl">
+              <h2 className="font-heading text-lg font-extrabold sm:text-xl">
                 {title}
               </h2>
             ) : null}
@@ -330,7 +331,7 @@ export function OrdersTable({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded-full font-heading text-[10px] font-bold uppercase"
+                        className="rounded-full font-heading text-[10px] font-bold"
                         onClick={() => setSelected(order)}
                       >
                         View Order
@@ -357,7 +358,7 @@ export function OrdersTable({
           {selected ? (
             <>
               <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold uppercase">
+                <DialogTitle className="font-heading font-extrabold">
                   Order #{selected.orderNumber}
                 </DialogTitle>
                 <DialogDescription>
@@ -382,17 +383,15 @@ export function OrdersTable({
                       className="flex items-center gap-3 rounded-2xl border border-border p-2"
                     >
                       <div className="relative size-12 overflow-hidden rounded-xl bg-muted">
-                        <Image
+                        <ProductImage
                           src={item.imageUrl}
-                          alt={item.name}
-                          fill
-                          className="object-cover"
+                          alt={formatDisplayName(item.name)}
                           sizes="48px"
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">
-                          {item.name}
+                          {formatDisplayName(item.name)}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           Qty {item.quantity}

@@ -8,7 +8,8 @@ export default function AccountPage() {
           Account
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Update your name, email, password, linked accounts, and sessions.
+          Update your name, email, phone, password, linked accounts, and
+          sessions.
         </p>
       </div>
       <AccountSettingsCards variant="customer" />

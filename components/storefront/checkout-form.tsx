@@ -3,14 +3,15 @@
 import {
   BanknoteIcon,
   BikeIcon,
+  CheckIcon,
   CreditCardIcon,
   Loader2Icon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { placeOrderAction } from "@/actions/orders";
+import { ProductImage } from "@/components/product-image";
 import {
   OrderLinePrice,
   OrderSavingsBoard,
@@ -19,12 +20,21 @@ import {
 import { useAuth } from "@/components/storefront/providers/auth-provider";
 import { useCart } from "@/components/storefront/providers/cart-provider";
 import { useFulfillment } from "@/components/storefront/providers/fulfillment-provider";
+import { CheckoutSkeleton } from "@/components/storefront/storefront-skeletons";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
+import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
 
 type FieldErrors = Partial<
@@ -48,6 +58,7 @@ export function CheckoutForm() {
   const [submitting, setSubmitting] = React.useState(false);
   const placedRef = React.useRef(false);
   const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [placedOrder, setPlacedOrder] = React.useState<string | null>(null);
 
   const [customerName, setCustomerName] = React.useState("");
   const [customerPhone, setCustomerPhone] = React.useState("");
@@ -165,17 +176,71 @@ export function CheckoutForm() {
       }
 
       placedRef.current = true;
+      setPlacedOrder(result.data.orderNumber);
       clearCart();
-      router.push(`/checkout/success?order=${result.data.orderNumber}`);
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!hydrated || items.length === 0) {
+  if (placedOrder) {
+    return (
+      <Dialog open onOpenChange={() => undefined}>
+        <DialogContent
+          showCloseButton={false}
+          className="w-[min(100%-2rem,32rem)] gap-0 overflow-hidden rounded-[2rem] p-0 text-center sm:max-w-lg"
+        >
+          <div className="flex flex-col items-center px-6 pt-8 pb-6 sm:px-8 sm:pt-10">
+            <span className="mb-5 flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+              <CheckIcon className="size-8" strokeWidth={2.5} aria-hidden />
+            </span>
+            <DialogHeader className="items-center gap-2 text-center">
+              <DialogTitle className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
+                Order Placed
+              </DialogTitle>
+              <DialogDescription className="max-w-sm text-sm leading-relaxed sm:text-base">
+                Your food will arrive in 30–45 minutes.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="mt-6 w-full rounded-2xl border border-border bg-muted/60 px-4 py-4">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                Order Number
+              </p>
+              <p className="mt-1 font-heading text-xl font-extrabold tracking-wide">
+                #{placedOrder}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 border-t border-border bg-muted/30 px-6 py-5 sm:grid-cols-2 sm:px-8">
+            <Button
+              size="lg"
+              className="h-12 w-full font-heading text-sm font-extrabold"
+              onClick={() => router.push(`/history/${placedOrder}`)}
+            >
+              Track Your Order
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-12 w-full font-heading text-sm font-extrabold"
+              onClick={() => router.push("/")}
+            >
+              Menu
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (!hydrated) {
+    return <CheckoutSkeleton />;
+  }
+
+  if (items.length === 0) {
     return (
       <p className="py-20 text-center text-sm text-muted-foreground">
-        {hydrated ? "Your cart is empty. Redirecting…" : "Loading cart…"}
+        Your cart is empty. Redirecting…
       </p>
     );
   }
@@ -187,7 +252,7 @@ export function CheckoutForm() {
       noValidate
     >
       <section className="rounded-3xl border border-border bg-card p-5 sm:p-7">
-        <h1 className="font-heading text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
           Checkout
         </h1>
         <p className="mt-3 inline-flex items-start gap-2 text-sm text-muted-foreground">
@@ -239,7 +304,7 @@ export function CheckoutForm() {
 
           {isPickup ? (
             <div className="rounded-2xl border border-border bg-muted/40 p-4 text-sm">
-              <p className="font-heading text-xs font-extrabold uppercase">
+              <p className="font-heading text-xs font-extrabold">
                 Pickup location
               </p>
               <p className="mt-1 text-muted-foreground">
@@ -327,7 +392,7 @@ export function CheckoutForm() {
           </div>
 
           <div className="mt-2">
-            <p className="font-heading text-sm font-extrabold uppercase">
+            <p className="font-heading text-sm font-extrabold">
               Payment Information
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -345,7 +410,7 @@ export function CheckoutForm() {
                   <BanknoteIcon className="size-4" />
                 </span>
                 <span>
-                  <span className="block font-heading text-xs font-extrabold uppercase">
+                  <span className="block font-heading text-xs font-extrabold">
                     Cash on Delivery
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -363,7 +428,7 @@ export function CheckoutForm() {
                   <CreditCardIcon className="size-4" />
                 </span>
                 <span>
-                  <span className="block font-heading text-xs font-extrabold uppercase">
+                  <span className="block font-heading text-xs font-extrabold">
                     Online Payment
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -383,25 +448,20 @@ export function CheckoutForm() {
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-28 lg:self-start">
         <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="font-heading text-sm font-extrabold uppercase">
-            Order Summary
-          </h2>
+          <h2 className="font-heading text-sm font-extrabold">Order Summary</h2>
           <ul className="mt-4 flex flex-col gap-3">
             {items.map((item) => (
               <li key={item.id} className="flex gap-3">
                 <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                  <Image
+                  <ProductImage
                     src={item.image}
-                    alt={item.name}
-                    fill
-                    unoptimized={item.image.startsWith("http")}
-                    className="object-cover"
+                    alt={formatDisplayName(item.name)}
                     sizes="56px"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-heading text-xs font-bold uppercase">
-                    {item.quantity} × {item.name}
+                  <p className="font-heading text-xs font-bold">
+                    {item.quantity} × {formatDisplayName(item.name)}
                   </p>
                   {item.instructions ? (
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
@@ -433,7 +493,7 @@ export function CheckoutForm() {
             type="submit"
             size="lg"
             disabled={submitting}
-            className="mt-5 h-12 w-full font-heading text-sm font-extrabold uppercase"
+            className="mt-5 h-12 w-full font-heading text-sm font-extrabold"
           >
             {submitting ? (
               <>

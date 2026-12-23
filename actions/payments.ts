@@ -1,11 +1,7 @@
 "use server";
 
-import { fail, ok, type ActionResult } from "@/lib/action-result";
-import {
-  isVerifiedForSensitiveActions,
-  requireUser,
-  type AuthUser,
-} from "@/lib/auth";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { type AuthUser, requireUser } from "@/lib/auth";
 import { createCheckoutSession } from "@/lib/stripe";
 import { getOrderById } from "@/repositories/orders";
 
@@ -19,9 +15,6 @@ export async function startCheckoutAction(
   try {
     const session = await requireUser();
     const user = session.user as AuthUser;
-    if (!isVerifiedForSensitiveActions(user)) {
-      return fail("Verify your email or phone before paying");
-    }
 
     const order = await getOrderById(orderId);
     if (!order) return fail("Order not found");

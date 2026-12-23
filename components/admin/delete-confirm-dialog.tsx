@@ -35,7 +35,7 @@ export function DeleteConfirmDialog({
           <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <Trash2Icon className="size-5" />
           </div>
-          <DialogTitle className="font-heading text-lg font-extrabold uppercase">
+          <DialogTitle className="font-heading text-lg font-extrabold">
             {title}
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>

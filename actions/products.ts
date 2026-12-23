@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
-import { deleteStoredImage } from "@/lib/storage";
+import { db } from "@/lib/db";
+import { deleteStoredImage, uploadProductImage } from "@/lib/storage";
 import {
   createProduct,
   deleteProduct,
@@ -26,6 +27,20 @@ function revalidateProducts() {
   revalidatePath("/menu");
 }
 
+export async function uploadProductImageAction(formData: FormData) {
+  try {
+    await requireAdmin();
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return fail("Choose an image file");
+    }
+    return ok(await uploadProductImage(file));
+  } catch (error) {
+    console.error("[products] upload", error);
+    return fail(error instanceof Error ? error.message : "Upload failed");
+  }
+}
+
 export async function listProductsAction(raw: unknown) {
   await requireAdmin();
   const parsed = productListQuerySchema.safeParse(raw ?? {});
@@ -36,7 +51,9 @@ export async function listProductsAction(raw: unknown) {
 
 export async function getProductAction(
   id: string,
-): Promise<ActionResult<NonNullable<Awaited<ReturnType<typeof getProductById>>>>> {
+): Promise<
+  ActionResult<NonNullable<Awaited<ReturnType<typeof getProductById>>>>
+> {
   await requireAdmin();
   const product = await getProductById(id);
   if (!product) return fail("Product not found");
@@ -81,6 +98,12 @@ export async function updateProductAction(
 
     const updated = await updateProduct(id, rest);
     if (!updated) return fail("Update failed");
+    if (rest.imageUrl && rest.imageUrl !== existing.imageUrl) {
+      await db.orderItem.updateMany({
+        where: { productId: id },
+        data: { imageUrl: rest.imageUrl },
+      });
+    }
     revalidateProducts();
     return ok({ id: updated.id });
   } catch (error) {

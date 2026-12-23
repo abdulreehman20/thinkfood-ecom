@@ -23,13 +23,13 @@ function Block({ block }: { block: ContentBlock }) {
     case "heading":
       if (block.level === 2) {
         return (
-          <h2 className="mt-2 font-heading text-xl font-extrabold uppercase tracking-tight sm:text-2xl">
+          <h2 className="mt-2 font-heading text-xl font-extrabold tracking-tight sm:text-2xl">
             {block.text}
           </h2>
         );
       }
       return (
-        <h3 className="font-heading text-base font-bold uppercase tracking-wide">
+        <h3 className="font-heading text-base font-bold tracking-wide">
           {block.text}
         </h3>
       );

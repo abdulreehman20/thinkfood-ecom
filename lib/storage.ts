@@ -1,16 +1,12 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export type StoredImage = {
   imageUrl: string;
@@ -58,15 +54,15 @@ function getS3Client() {
 }
 
 function publicObjectUrl(key: string) {
-  const endpoint = process.env.AWS_ENDPOINT_URL_S3!.replace(/\/$/, "");
-  return `${endpoint}/${getBucket()}/${key}`;
+  // Serve through the app so private Neon buckets still render in the browser.
+  return `/api/media/${key}`;
 }
 
 /** Upload product image to Neon Object Storage (`public_read` bucket recommended). */
 export async function uploadProductImage(file: File): Promise<StoredImage> {
   assertImageFile(file);
 
-  const key = `products/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
+  const key = `products/${Date.now()}-${file.name.replace(/[^\w.-]+/g, "_")}`;
   const client = getS3Client();
 
   await client.send(
@@ -83,6 +79,16 @@ export async function uploadProductImage(file: File): Promise<StoredImage> {
     imageUrl: publicObjectUrl(key),
     imageKey: key,
   };
+}
+
+export async function readStoredImage(key: string) {
+  const client = getS3Client();
+  return client.send(
+    new GetObjectCommand({
+      Bucket: getBucket(),
+      Key: key,
+    }),
+  );
 }
 
 export async function deleteStoredImage(imageKey: string | null | undefined) {

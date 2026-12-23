@@ -15,7 +15,7 @@ export function StorefrontFooter() {
         </div>
 
         <div>
-          <h3 className="font-heading text-sm font-extrabold uppercase tracking-wide text-primary">
+          <h3 className="font-heading text-sm font-extrabold tracking-wide text-primary">
             Website
           </h3>
           <ul className="mt-4 flex flex-col gap-2">
@@ -33,7 +33,7 @@ export function StorefrontFooter() {
         </div>
 
         <div>
-          <h3 className="font-heading text-sm font-extrabold uppercase tracking-wide text-primary">
+          <h3 className="font-heading text-sm font-extrabold tracking-wide text-primary">
             Legal
           </h3>
           <ul className="mt-4 flex flex-col gap-2">
@@ -51,7 +51,7 @@ export function StorefrontFooter() {
         </div>
 
         <div className="col-span-2 lg:col-span-1">
-          <h3 className="font-heading text-sm font-extrabold uppercase tracking-wide text-primary">
+          <h3 className="font-heading text-sm font-extrabold tracking-wide text-primary">
             Visit & contact
           </h3>
           <ul className="mt-4 flex flex-col gap-2 text-sm text-white/75">

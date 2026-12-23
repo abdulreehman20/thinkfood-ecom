@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import {
   createCategory,
@@ -49,7 +49,9 @@ export async function deleteCategoryAction(
     return ok({ id });
   } catch (error) {
     if (error instanceof Error && error.message === "CATEGORY_IN_USE") {
-      return fail("Category still has products — reassign or delete them first");
+      return fail(
+        "Category still has products — reassign or delete them first",
+      );
     }
     console.error("[categories] delete", error);
     return fail(error instanceof Error ? error.message : "Delete failed");

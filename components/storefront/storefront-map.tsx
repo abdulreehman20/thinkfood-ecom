@@ -18,12 +18,12 @@ export function StorefrontMap({ className }: StorefrontMapProps) {
     >
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-primary">
+          <p className="font-heading text-xs font-bold tracking-[0.2em] text-primary">
             Find us
           </p>
           <h2
             id="map-heading"
-            className="mt-2 font-heading text-3xl font-extrabold uppercase tracking-tight"
+            className="mt-2 font-heading text-3xl font-extrabold tracking-tight"
           >
             Our Location
           </h2>
@@ -38,7 +38,7 @@ export function StorefrontMap({ className }: StorefrontMapProps) {
           rel="noopener noreferrer"
           className={cn(
             buttonVariants({ size: "lg" }),
-            "h-11 font-heading text-xs font-extrabold uppercase",
+            "h-11 font-heading text-xs font-extrabold",
           )}
         >
           <MapPinIcon data-icon="inline-start" className="size-4" />

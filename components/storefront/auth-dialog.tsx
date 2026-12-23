@@ -1,15 +1,15 @@
 "use client";
 
-import { LogInIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+import { ensurePhoneAvailableAction, updatePhoneAction } from "@/actions/auth";
+import { EmailOtpFields } from "@/components/auth/email-otp-fields";
 import { useAuth } from "@/components/storefront/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -18,8 +18,34 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { accountNav } from "@/config/navigation";
 import { authClient } from "@/lib/auth-client";
+import { normalizePhone } from "@/lib/phone";
+import { signUpSchema } from "@/validations/auth";
 
 type Mode = "signin" | "signup";
+
+function GoogleGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <title>Google</title>
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
+    </svg>
+  );
+}
 
 export function AuthDialog() {
   const { isOpen, setOpen, isAuthenticated, user, logout, refresh } = useAuth();
@@ -29,37 +55,124 @@ export function AuthDialog() {
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const [otp, setOtp] = React.useState("");
+  const [awaitingOtp, setAwaitingOtp] = React.useState(false);
+  const [pendingPhone, setPendingPhone] = React.useState("");
+
+  function resetFields() {
+    setEmail("");
+    setPassword("");
+    setName("");
+    setPhone("");
+    setOtp("");
+    setAwaitingOtp(false);
+    setPendingPhone("");
+  }
+
+  async function finishVerifiedSignup() {
+    if (pendingPhone) {
+      const attached = await updatePhoneAction({ phoneNumber: pendingPhone });
+      if (!attached.ok) throw new Error(attached.error);
+    }
+    toast.add({
+      title: pendingPhone ? "Account created" : "Email verified",
+      type: "success",
+    });
+    refresh();
+    resetFields();
+    setOpen(false);
+  }
+
+  async function verifyOtp() {
+    const { error } = await authClient.emailOtp.verifyEmail({
+      email: email.trim(),
+      otp: otp.trim(),
+    });
+    if (error) throw new Error(error.message);
+    await finishVerifiedSignup();
+  }
+
+  async function signInWithPhone(phoneNumber: string) {
+    const normalized = normalizePhone(phoneNumber);
+    let result = await authClient.signIn.phoneNumber({
+      phoneNumber: normalized,
+      password,
+    });
+    if (result.error && normalized !== phoneNumber.trim()) {
+      result = await authClient.signIn.phoneNumber({
+        phoneNumber: phoneNumber.trim(),
+        password,
+      });
+    }
+    if (result.error) throw new Error(result.error.message);
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSubmitting(true);
     try {
+      if (awaitingOtp) {
+        await verifyOtp();
+        return;
+      }
       if (mode === "signup") {
-        const { error } = await authClient.signUp.email({
-          email,
-          password,
-          name: name || email.split("@")[0],
-        });
-        if (error) throw new Error(error.message);
-        toast.add({
-          title: "Account created",
-          description: "Check your email to verify when mail is configured.",
-          type: "success",
-        });
-      } else if (phone.trim() && !email.trim()) {
-        const { error } = await authClient.signIn.phoneNumber({
+        const parsed = signUpSchema.safeParse({
+          name: name.trim(),
+          email: email.trim(),
           phoneNumber: phone.trim(),
           password,
         });
-        if (error) throw new Error(error.message);
-      } else {
-        const { error } = await authClient.signIn.email({
-          email,
-          password,
+        if (!parsed.success) {
+          throw new Error(
+            parsed.error.issues[0]?.message ?? "Check your details",
+          );
+        }
+        const available = await ensurePhoneAvailableAction(
+          parsed.data.phoneNumber,
+        );
+        if (!available.ok) throw new Error(available.error);
+        const { error } = await authClient.signUp.email({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          name: parsed.data.name,
         });
         if (error) throw new Error(error.message);
+        setPendingPhone(parsed.data.phoneNumber);
+        setAwaitingOtp(true);
+        toast.add({
+          title: "Check your email",
+          description:
+            "Enter the verification code to finish creating your account.",
+          type: "success",
+        });
+        return;
+      } else if (email.trim()) {
+        const { error } = await authClient.signIn.email({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          if (
+            error.code === "EMAIL_NOT_VERIFIED" ||
+            /verif/i.test(error.message ?? "")
+          ) {
+            setAwaitingOtp(true);
+            toast.add({
+              title: "Verify your email",
+              description: "Enter the code sent to your email.",
+              type: "error",
+            });
+            return;
+          }
+          throw new Error(error.message);
+        }
+      } else if (phone.trim()) {
+        await signInWithPhone(phone);
+      } else {
+        throw new Error("Enter your email or phone");
       }
       refresh();
+      resetFields();
       setOpen(false);
     } catch (error) {
       toast.add({
@@ -80,28 +193,38 @@ export function AuthDialog() {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setOpen(open);
+        if (!open) resetFields();
+      }}
+    >
       <DialogContent className="sm:max-w-md" showCloseButton>
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl font-extrabold uppercase">
+          <DialogTitle className="font-heading text-2xl font-extrabold">
             {isAuthenticated
               ? "You are signed in"
               : mode === "signup"
-                ? "Register"
-                : "Login"}
+                ? "Sign Up"
+                : "Sign In"}
           </DialogTitle>
-          <DialogDescription>
-            {isAuthenticated
-              ? `Signed in as ${user?.email}`
-              : "Email + password, phone + password, or Google."}
-          </DialogDescription>
+          {isAuthenticated ? (
+            <DialogDescription>{`Signed in as ${user?.email}`}</DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">
+              {mode === "signup"
+                ? "Create an account with name, email, phone, and password."
+                : "Sign in with email or phone and password, or continue with Google."}
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         {isAuthenticated ? (
           <div className="flex flex-col gap-3">
             <Button
               render={<Link href={accountNav[0].href} />}
-              className="h-11 font-heading font-bold uppercase"
+              className="h-11 font-heading font-bold"
               onClick={() => setOpen(false)}
             >
               View Orders
@@ -113,95 +236,146 @@ export function AuthDialog() {
                 setOpen(false);
               }}
             >
-              Sign out
+              Sign Out
             </Button>
           </div>
         ) : (
           <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-            {mode === "signup" ? (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="auth-name">Name</Label>
-                <Input
-                  id="auth-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-10"
-                  required
+            {awaitingOtp ? (
+              <>
+                <EmailOtpFields
+                  id="auth-otp"
+                  value={otp}
+                  onChange={setOtp}
+                  email={email.trim()}
                 />
-              </div>
-            ) : null}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="auth-email">Email</Label>
-              <Input
-                id="auth-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                className="h-10"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="auth-phone">
-                Phone (optional for phone login)
-              </Label>
-              <Input
-                id="auth-phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+92 3xx xxxxxxx"
-                autoComplete="tel"
-                className="h-10"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="auth-password">Password</Label>
-              <Input
-                id="auth-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={
-                  mode === "signup" ? "new-password" : "current-password"
-                }
-                className="h-10"
-                required
-                minLength={8}
-              />
-            </div>
-            <DialogFooter className="gap-2 sm:flex-col">
-              <Button
-                type="submit"
-                className="h-11 w-full font-heading font-extrabold uppercase"
-                disabled={submitting}
-              >
-                <LogInIcon data-icon="inline-start" />
-                {mode === "signup" ? "Create account" : "Sign in"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full"
-                onClick={handleGoogle}
-              >
-                Continue with Google
-              </Button>
-              <button
-                type="button"
-                className="text-sm text-muted-foreground underline-offset-2 hover:underline"
-                onClick={() =>
-                  setMode((current) =>
-                    current === "signin" ? "signup" : "signin",
-                  )
-                }
-              >
-                {mode === "signin"
-                  ? "Need an account? Register"
-                  : "Have an account? Sign in"}
-              </button>
-            </DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={submitting}
+                  onClick={() => {
+                    void (async () => {
+                      const { error } =
+                        await authClient.emailOtp.sendVerificationOtp({
+                          email: email.trim(),
+                          type: "email-verification",
+                        });
+                      toast.add({
+                        title: error ? "Could not resend" : "Code sent",
+                        description: error?.message,
+                        type: error ? "error" : "success",
+                      });
+                    })();
+                  }}
+                >
+                  Resend
+                </Button>
+              </>
+            ) : (
+              <>
+                {mode === "signup" ? (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="auth-name">Name</Label>
+                    <Input
+                      id="auth-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Enter your name"
+                      autoComplete="name"
+                      className="h-11"
+                      required
+                    />
+                  </div>
+                ) : null}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="auth-email">Email</Label>
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    autoComplete="email"
+                    className="h-11"
+                    required={mode === "signup"}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="auth-phone">Phone</Label>
+                  <Input
+                    id="auth-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Enter your phone"
+                    autoComplete="tel"
+                    className="h-11"
+                    required={mode === "signup"}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="auth-password">Password</Label>
+                  <Input
+                    id="auth-password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    autoComplete={
+                      mode === "signup" ? "new-password" : "current-password"
+                    }
+                    className="h-11"
+                    required
+                    minLength={8}
+                  />
+                </div>
+              </>
+            )}
+            <Button
+              type="submit"
+              className="h-11 w-full font-heading font-extrabold"
+              disabled={submitting || (awaitingOtp && otp.trim().length !== 6)}
+            >
+              {awaitingOtp
+                ? "Verify"
+                : mode === "signup"
+                  ? "Create Account"
+                  : "Sign In"}
+            </Button>
+            {awaitingOtp ? null : (
+              <>
+                <div className="flex items-center gap-3">
+                  <span className="h-px flex-1 bg-border" />
+                  <span className="text-xs font-medium tracking-wide text-muted-foreground">
+                    Or
+                  </span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 w-full"
+                  onClick={() => void handleGoogle()}
+                >
+                  <GoogleGlyph />
+                  Continue with Google
+                </Button>
+                <p className="text-center text-sm text-muted-foreground">
+                  {mode === "signin" ? "Registered? " : "Have an account? "}
+                  <button
+                    type="button"
+                    className="font-medium text-foreground underline underline-offset-2"
+                    onClick={() =>
+                      setMode((current) =>
+                        current === "signin" ? "signup" : "signin",
+                      )
+                    }
+                  >
+                    {mode === "signin" ? "Sign Up" : "Sign In"}
+                  </button>
+                </p>
+              </>
+            )}
           </form>
         )}
       </DialogContent>

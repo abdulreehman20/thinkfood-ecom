@@ -72,7 +72,7 @@ export function AdminSidebar() {
 
       <SidebarSeparator className="bg-white/10" />
 
-      <SidebarContent>
+      <SidebarContent className="pt-4">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>

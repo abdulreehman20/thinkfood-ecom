@@ -9,16 +9,14 @@ export default function Error({
 }) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="font-heading text-2xl font-bold uppercase">
-        Something went wrong
-      </h1>
+      <h1 className="font-heading text-2xl font-bold">Something went wrong</h1>
       <p className="max-w-md text-muted-foreground">
         {error.message || "An unexpected error occurred."}
       </p>
       <button
         type="button"
         onClick={reset}
-        className="rounded-md bg-primary px-4 py-2 font-heading text-sm font-bold uppercase text-primary-foreground"
+        className="rounded-md bg-primary px-4 py-2 font-heading text-sm font-bold text-primary-foreground"
       >
         Try again
       </button>

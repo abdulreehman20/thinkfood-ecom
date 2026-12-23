@@ -13,7 +13,16 @@ export const productInputSchema = z.object({
     .optional()
     .nullable(),
   discountLabel: z.string().max(40).optional().nullable(),
-  imageUrl: z.string().min(1),
+  imageUrl: z
+    .string()
+    .min(1)
+    .refine(
+      (value) =>
+        value.startsWith("http://") ||
+        value.startsWith("https://") ||
+        value.startsWith("/"),
+      "Upload an image or paste a public image URL",
+    ),
   imageKey: z.string().optional().nullable(),
   isActive: z.boolean().optional().default(true),
   isPopular: z.boolean().optional().default(false),

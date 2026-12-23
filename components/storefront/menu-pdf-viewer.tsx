@@ -21,7 +21,7 @@ export function MenuPdfViewer({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-heading text-2xl font-extrabold uppercase tracking-tight">
+          <h2 className="font-heading text-2xl font-extrabold tracking-tight">
             View our menu
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -33,7 +33,7 @@ export function MenuPdfViewer({
           download
           className={cn(
             buttonVariants({ size: "lg" }),
-            "h-11 font-heading text-xs font-extrabold uppercase",
+            "h-11 font-heading text-xs font-extrabold",
           )}
         >
           <DownloadIcon data-icon="inline-start" className="size-4" />

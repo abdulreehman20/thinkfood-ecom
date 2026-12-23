@@ -39,6 +39,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
+import {
+  type AppOrderStatus,
+  ORDER_STATUS_LABEL,
+} from "@/constants/order-status";
+import {
+  type AppPaymentStatus,
+  PAYMENT_STATUS_LABEL,
+} from "@/constants/payment-status";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
@@ -63,6 +71,8 @@ type CustomerDetail = {
     orderNumber: string;
     total: number;
     itemCount: number;
+    status: string;
+    paymentStatus: string;
   }>;
 };
 
@@ -248,14 +258,27 @@ export default function AdminUsersPage() {
           {detail ? (
             <>
               <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold uppercase">
-                  {detail.name}
+                <DialogTitle className="font-heading font-extrabold">
+                  User Details
                 </DialogTitle>
                 <DialogDescription>
-                  {detail.email}
-                  {detail.phone ? ` · ${detail.phone}` : ""}
+                  Name, contact, and order history.
                 </DialogDescription>
               </DialogHeader>
+              <dl className="grid gap-2 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">Name</dt>
+                  <dd className="font-medium">{detail.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="font-medium">{detail.email}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Phone</dt>
+                  <dd className="font-medium">{detail.phone ?? "—"}</dd>
+                </div>
+              </dl>
               <ul className="flex flex-col gap-2">
                 {detail.orders.length === 0 ? (
                   <li className="text-sm text-muted-foreground">
@@ -265,15 +288,25 @@ export default function AdminUsersPage() {
                   detail.orders.map((order) => (
                     <li
                       key={order.id}
-                      className="flex items-center justify-between rounded-2xl border border-border px-3 py-2 text-sm"
+                      className="flex flex-col gap-1 rounded-2xl border border-border px-3 py-2 text-sm"
                     >
-                      <span className="font-medium">#{order.orderNumber}</span>
-                      <span className="text-muted-foreground">
-                        {order.itemCount} items
-                      </span>
-                      <span className="font-semibold">
-                        {formatPkr(order.total)}
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium">
+                          #{order.orderNumber}
+                        </span>
+                        <span className="font-semibold">
+                          {formatPkr(order.total)}
+                        </span>
+                      </div>
+                      <p className="text-muted-foreground">
+                        {order.itemCount} items ·{" "}
+                        {PAYMENT_STATUS_LABEL[
+                          order.paymentStatus as AppPaymentStatus
+                        ] ?? order.paymentStatus}{" "}
+                        ·{" "}
+                        {ORDER_STATUS_LABEL[order.status as AppOrderStatus] ??
+                          order.status}
+                      </p>
                     </li>
                   ))
                 )}

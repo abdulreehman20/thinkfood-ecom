@@ -175,7 +175,7 @@ export function MenuBrowse({
                     : `No ${category.label.toLowerCase()} items yet.`}
                 </p>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {categoryProducts.map((product) => (
                     <CatalogProductCard
                       key={product.id}

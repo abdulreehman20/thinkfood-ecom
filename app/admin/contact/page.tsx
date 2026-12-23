@@ -237,7 +237,7 @@ export default function AdminContactPage() {
           {view ? (
             <>
               <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold uppercase">
+                <DialogTitle className="font-heading font-extrabold">
                   {view.name}
                 </DialogTitle>
                 <DialogDescription>

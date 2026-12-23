@@ -21,11 +21,18 @@ import { cn } from "@/lib/utils";
 
 type Notice = {
   id: string;
+  type: string;
   title: string;
   body: string;
   createdAt: Date | string;
   readAt?: Date | string | null;
 };
+
+function noticeHeading(item: Notice) {
+  if (item.type === "contact") return "New contact";
+  if (item.type === "order") return "New order";
+  return item.title;
+}
 
 type NoticeFilter = "all" | "unread" | "read";
 
@@ -72,7 +79,7 @@ export function AdminHeader() {
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-3 backdrop-blur sm:h-16 sm:px-6">
       <SidebarTrigger className="rounded-xl" aria-label="Toggle sidebar" />
       <div className="min-w-0 flex-1">
-        <p className="font-heading text-sm font-extrabold uppercase tracking-wide sm:text-base">
+        <p className="font-heading text-sm font-extrabold tracking-wide sm:text-base">
           Admin Portal
         </p>
       </div>
@@ -110,7 +117,7 @@ export function AdminHeader() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full sm:max-w-md">
           <SheetHeader>
-            <SheetTitle className="font-heading font-extrabold uppercase">
+            <SheetTitle className="font-heading font-extrabold">
               Notifications
             </SheetTitle>
             <SheetDescription>
@@ -133,7 +140,7 @@ export function AdminHeader() {
               </TabsList>
             </Tabs>
           </div>
-          <ul className="flex flex-col gap-2 px-4 pb-6">
+          <ul className="mt-4 flex flex-col gap-2 px-4 pb-6">
             {visible.length === 0 ? (
               <li className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                 No notifications yet.
@@ -152,21 +159,23 @@ export function AdminHeader() {
                       onClick={() => void openNotice(item)}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold">{item.title}</p>
+                        <p className="text-sm font-semibold">
+                          {noticeHeading(item)}
+                        </p>
                         {!item.readAt ? (
                           <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" />
                         ) : null}
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {expanded
-                          ? item.body
-                          : item.body.length > 80
-                            ? `${item.body.slice(0, 80)}…`
-                            : item.body}
-                      </p>
-                      <p className="mt-2 text-[10px] text-muted-foreground">
-                        {new Date(item.createdAt).toLocaleString()}
-                      </p>
+                      {expanded ? (
+                        <>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {item.body}
+                          </p>
+                          <p className="mt-2 text-[10px] text-muted-foreground">
+                            {new Date(item.createdAt).toLocaleString()}
+                          </p>
+                        </>
+                      ) : null}
                     </button>
                   </li>
                 );

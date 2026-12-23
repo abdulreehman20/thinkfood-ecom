@@ -1,9 +1,9 @@
 "use client";
 
 import { MinusIcon, PlusIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { ProductImage } from "@/components/product-image";
 import {
   OrderLinePrice,
   OrderSavingsBoard,
@@ -21,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { formatDisplayName } from "@/lib/format-display-name";
 import { getDeliveryEstimate } from "@/lib/utils/order-pricing";
 
 export function CartSheet() {
@@ -42,8 +43,13 @@ export function CartSheet() {
   > | null>(null);
 
   React.useEffect(() => {
+    if (!isOpen) return;
     setEstimate(getDeliveryEstimate(30, 45));
-  }, []);
+    const timer = window.setInterval(() => {
+      setEstimate(getDeliveryEstimate(30, 45));
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [isOpen]);
 
   function goAddMore() {
     setOpen(false);
@@ -72,7 +78,7 @@ export function CartSheet() {
         showCloseButton
       >
         <SheetHeader className="border-b border-border">
-          <SheetTitle className="inline-flex items-center gap-2 font-heading text-lg font-extrabold uppercase">
+          <SheetTitle className="inline-flex items-center gap-2 font-heading text-lg font-extrabold">
             <ShoppingBagIcon className="size-5" />
             Your Cart
           </SheetTitle>
@@ -89,14 +95,14 @@ export function CartSheet() {
               <span className="flex size-14 items-center justify-center rounded-full bg-muted">
                 <ShoppingBagIcon className="size-6 text-muted-foreground" />
               </span>
-              <p className="font-heading text-sm font-bold uppercase tracking-wide">
+              <p className="font-heading text-sm font-bold tracking-wide">
                 Cart is empty
               </p>
               <p className="max-w-[16rem] text-sm text-muted-foreground">
                 Browse popular items and tap + to start your order.
               </p>
               <Button
-                className="mt-2 font-heading font-bold uppercase"
+                className="mt-2 font-heading font-bold"
                 onClick={goAddMore}
               >
                 Continue browsing
@@ -113,19 +119,16 @@ export function CartSheet() {
                       className="flex gap-3 rounded-2xl border border-border/80 bg-card p-3"
                     >
                       <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted">
-                        <Image
+                        <ProductImage
                           src={item.image}
-                          alt={item.name}
-                          fill
-                          unoptimized={item.image.startsWith("http")}
-                          className="object-cover"
+                          alt={formatDisplayName(item.name)}
                           sizes="64px"
                         />
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="min-w-0">
-                          <p className="truncate font-heading text-sm font-bold uppercase">
-                            {item.name}
+                          <p className="truncate font-heading text-sm font-bold">
+                            {formatDisplayName(item.name)}
                           </p>
                           <OrderLinePrice
                             unitPrice={item.unitPrice}
@@ -145,8 +148,8 @@ export function CartSheet() {
                               className="rounded-full"
                               aria-label={
                                 decreaseIsRemove
-                                  ? `Remove ${item.name}`
-                                  : `Decrease ${item.name} quantity`
+                                  ? `Remove ${formatDisplayName(item.name)}`
+                                  : `Decrease ${formatDisplayName(item.name)} quantity`
                               }
                               onClick={() =>
                                 decreaseIsRemove
@@ -167,7 +170,7 @@ export function CartSheet() {
                               variant="ghost"
                               size="icon-xs"
                               className="rounded-full"
-                              aria-label={`Increase ${item.name} quantity`}
+                              aria-label={`Increase ${formatDisplayName(item.name)} quantity`}
                               onClick={() =>
                                 updateQuantity(item.id, item.quantity + 1)
                               }
@@ -190,7 +193,7 @@ export function CartSheet() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full rounded-2xl border-dashed font-heading text-xs font-extrabold uppercase"
+                className="h-11 w-full rounded-2xl border-dashed font-heading text-xs font-extrabold"
                 onClick={goAddMore}
               >
                 + Add more items
@@ -225,7 +228,7 @@ export function CartSheet() {
           <SheetFooter className="border-t border-border">
             <Button
               size="lg"
-              className="h-12 w-full font-heading text-sm font-extrabold uppercase"
+              className="h-12 w-full font-heading text-sm font-extrabold"
               onClick={goCheckout}
             >
               Checkout →
@@ -234,7 +237,7 @@ export function CartSheet() {
               <p className="text-center text-xs leading-relaxed text-muted-foreground">
                 {choice?.type === "PICKUP" ? "Ready" : "Delivered"}{" "}
                 approximately in {estimate.minutesFrom}–{estimate.minutesTo}{" "}
-                minutes on{" "}
+                minutes. Karachi time{" "}
                 <span className="inline-flex rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">
                   {estimate.dateLabel}
                 </span>{" "}

@@ -7,7 +7,6 @@ import {
   PlusIcon,
   Trash2Icon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -23,6 +22,7 @@ import {
   AdminPagination,
 } from "@/components/admin";
 import { DeleteConfirmDialog } from "@/components/admin/delete-confirm-dialog";
+import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -57,6 +57,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
 
@@ -168,7 +169,7 @@ export function ProductsTable() {
             href="/admin/product/new"
             className={cn(
               buttonVariants({ size: "lg" }),
-              "font-heading text-xs font-extrabold uppercase",
+              "font-heading text-xs font-extrabold",
             )}
           >
             <PlusIcon data-icon="inline-start" className="size-4" />
@@ -190,7 +191,7 @@ export function ProductsTable() {
             <Button
               type="button"
               variant="destructive"
-              className="font-heading text-xs font-extrabold uppercase"
+              className="font-heading text-xs font-extrabold"
               onClick={() => setDeleteIds([...selected])}
             >
               <Trash2Icon data-icon="inline-start" className="size-4" />
@@ -208,7 +209,7 @@ export function ProductsTable() {
               <SelectItem value="all">Filter by category</SelectItem>
               {categories.map((item) => (
                 <SelectItem key={item.id} value={item.id}>
-                  {item.name}
+                  {formatDisplayName(item.name)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -237,9 +238,7 @@ export function ProductsTable() {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="border-b border-border px-4 py-3">
-          <p className="font-heading text-sm font-bold uppercase">
-            Catalog ({total})
-          </p>
+          <p className="font-heading text-sm font-bold">Catalog ({total})</p>
         </div>
         <Table>
           <TableHeader>
@@ -295,7 +294,7 @@ export function ProductsTable() {
                           return next;
                         });
                       }}
-                      aria-label={`Select ${product.name}`}
+                      aria-label={`Select ${formatDisplayName(product.name)}`}
                     />
                   </TableCell>
                   <TableCell className="text-muted-foreground">
@@ -303,22 +302,24 @@ export function ProductsTable() {
                   </TableCell>
                   <TableCell>
                     <div className="relative size-11 overflow-hidden rounded-xl bg-muted">
-                      <Image
+                      <ProductImage
                         src={product.imageUrl}
                         alt=""
-                        fill
-                        className="object-cover"
                         sizes="44px"
                       />
                     </div>
                   </TableCell>
                   <TableCell>
-                    <p className="font-medium">{product.name}</p>
+                    <p className="font-medium">
+                      {formatDisplayName(product.name)}
+                    </p>
                     {product.isPopular ? (
                       <p className="text-xs text-primary">Popular</p>
                     ) : null}
                   </TableCell>
-                  <TableCell>{product.category.name}</TableCell>
+                  <TableCell>
+                    {formatDisplayName(product.category.name)}
+                  </TableCell>
                   <TableCell>{formatPkr(product.price)}</TableCell>
                   <TableCell>
                     {product.discountPercent && product.discountPercent > 0
@@ -338,7 +339,7 @@ export function ProductsTable() {
                           buttonVariants({ variant: "ghost", size: "icon" }),
                           "rounded-full",
                         )}
-                        aria-label={`Actions for ${product.name}`}
+                        aria-label={`Actions for ${formatDisplayName(product.name)}`}
                       >
                         <MoreHorizontalIcon className="size-4" />
                       </DropdownMenuTrigger>
@@ -383,22 +384,24 @@ export function ProductsTable() {
         open={Boolean(view)}
         onOpenChange={(open) => !open && setView(null)}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[96vh] overflow-y-auto sm:max-w-3xl">
           {view ? (
             <>
               <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold uppercase">
-                  {view.name}
+                <DialogTitle className="font-heading font-extrabold">
+                  {formatDisplayName(view.name)}
                 </DialogTitle>
-                <DialogDescription>{view.category.name}</DialogDescription>
+                <DialogDescription>
+                  {formatDisplayName(view.category.name)}
+                </DialogDescription>
               </DialogHeader>
-              <div className="relative aspect-video overflow-hidden rounded-2xl bg-muted">
-                <Image
+              <div className="relative min-h-[28rem] w-full overflow-hidden rounded-2xl bg-muted sm:min-h-[36rem]">
+                <ProductImage
                   src={view.imageUrl}
-                  alt={view.name}
-                  fill
-                  className="object-cover"
-                  sizes="480px"
+                  alt={formatDisplayName(view.name)}
+                  fit="contain"
+                  sizes="768px"
+                  className="p-3"
                 />
               </div>
               <p className="text-sm text-muted-foreground">

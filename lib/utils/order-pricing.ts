@@ -70,11 +70,8 @@ export function computeOrderTotals(
   };
 }
 
-/** Asia/Karachi estimate window for delivery copy. */
-export function getDeliveryEstimate(minutesFrom = 30, minutesTo = 45) {
-  const now = new Date();
-  const mid = Math.round((minutesFrom + minutesTo) / 2);
-  const eta = new Date(now.getTime() + mid * 60_000);
+/** Current Asia/Karachi clock for cart copy. */
+export function getKarachiClock(date = new Date()) {
   const formatter = new Intl.DateTimeFormat("en-PK", {
     timeZone: "Asia/Karachi",
     weekday: "long",
@@ -84,18 +81,25 @@ export function getDeliveryEstimate(minutesFrom = 30, minutesTo = 45) {
     hour: "numeric",
     minute: "2-digit",
   });
-  const parts = formatter.formatToParts(eta);
+  const parts = formatter.formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? "";
   const dateLabel = `${get("month")} ${get("day")}, ${get("year")}`;
   const timeLabel =
     `${get("hour")}:${get("minute")} ${get("dayPeriod") || ""}`.trim();
+  return { dateLabel, timeLabel };
+}
+
+/** Asia/Karachi estimate window for delivery copy. Time shown is the current Karachi clock. */
+export function getDeliveryEstimate(minutesFrom = 30, minutesTo = 45) {
+  const now = new Date();
+  const clock = getKarachiClock(now);
   return {
     minutesFrom,
     minutesTo,
-    dateLabel,
-    timeLabel,
-    eta,
+    dateLabel: clock.dateLabel,
+    timeLabel: clock.timeLabel,
+    eta: now,
   };
 }
 
@@ -119,4 +123,10 @@ export function assertOrderPricingSelfCheck() {
   if (pickup.deliveryFee !== 0) throw new Error("pickup fee");
   if (pickup.taxTotal !== 10) throw new Error("pickup tax");
   if (pickup.grandTotal !== 110) throw new Error("pickup grandTotal");
+
+  const sample = new Date("2026-12-23T14:28:00.000Z");
+  const clock = getKarachiClock(sample);
+  if (clock.timeLabel !== "7:28 PM" && clock.timeLabel !== "7:28 pm") {
+    throw new Error(`karachi clock ${clock.timeLabel}`);
+  }
 }

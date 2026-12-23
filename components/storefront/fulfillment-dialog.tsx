@@ -47,7 +47,7 @@ export function FulfillmentDialog() {
     >
       <DialogContent className="sm:max-w-lg" showCloseButton={Boolean(choice)}>
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl font-extrabold uppercase">
+          <DialogTitle className="font-heading text-xl font-extrabold">
             How do you want your order?
           </DialogTitle>
           <DialogDescription>
@@ -67,9 +67,7 @@ export function FulfillmentDialog() {
             onClick={() => setMode("DELIVERY")}
           >
             <BikeIcon className="mb-2 size-5" />
-            <p className="font-heading text-sm font-extrabold uppercase">
-              Delivery
-            </p>
+            <p className="font-heading text-sm font-extrabold">Delivery</p>
           </button>
           <button
             type="button"
@@ -82,9 +80,7 @@ export function FulfillmentDialog() {
             onClick={() => setMode("PICKUP")}
           >
             <StoreIcon className="mb-2 size-5" />
-            <p className="font-heading text-sm font-extrabold uppercase">
-              Pick-Up
-            </p>
+            <p className="font-heading text-sm font-extrabold">Pick-Up</p>
           </button>
         </div>
 

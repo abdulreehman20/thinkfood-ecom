@@ -1,7 +1,6 @@
 "use client";
 
 import { BanknoteIcon, PackageIcon, ShoppingBagIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 import { getDashboardAction } from "@/actions/dashboard";
@@ -12,6 +11,7 @@ import {
   AdminPageSkeleton,
   OrdersTable,
 } from "@/components/admin";
+import { ProductImage } from "@/components/product-image";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
@@ -104,7 +104,7 @@ export default function DashboardPage() {
         />
         <AdminKpiCard
           title="This month / Total orders"
-          value={`${kpis.monthOrders} M / ${kpis.allTimeOrders} O`}
+          value={`${kpis.monthOrders} / ${kpis.allTimeOrders}`}
           description="Orders this month versus all-time."
           icon={<ShoppingBagIcon className="size-6" />}
         />
@@ -118,7 +118,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 className="font-heading text-sm font-extrabold uppercase">
+          <h2 className="font-heading text-sm font-extrabold">
             Popular products
           </h2>
           <ul className="mt-4 flex flex-col gap-3">
@@ -127,16 +127,10 @@ export default function DashboardPage() {
                 Mark products as popular to feature them here.
               </li>
             ) : (
-              highlights.popularProducts.map((product) => (
+              highlights.popularProducts.slice(0, 6).map((product) => (
                 <li key={product.id} className="flex items-center gap-3">
                   <div className="relative size-12 overflow-hidden rounded-xl bg-muted">
-                    <Image
-                      src={product.imageUrl}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="48px"
-                    />
+                    <ProductImage src={product.imageUrl} alt="" sizes="48px" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
@@ -153,7 +147,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 className="font-heading text-sm font-extrabold uppercase">
+          <h2 className="font-heading text-sm font-extrabold">
             Top delivery areas
           </h2>
           <ul className="mt-4 flex flex-col gap-3">
@@ -181,7 +175,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 className="font-heading text-sm font-extrabold uppercase">
+          <h2 className="font-heading text-sm font-extrabold">
             Recent customers
           </h2>
           <ul className="mt-4 flex flex-col gap-3">
@@ -217,7 +211,7 @@ export default function DashboardPage() {
             href="/admin/orders"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
-              "rounded-full font-heading text-xs font-extrabold uppercase",
+              "rounded-full font-heading text-xs font-extrabold",
             )}
           >
             View All Orders

@@ -1,13 +1,18 @@
 "use server";
 
-import { headers } from "next/headers";
 import { hashPassword } from "better-auth/crypto";
-import { fail, ok, type ActionResult } from "@/lib/action-result";
-import { auth, getSession } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { headers } from "next/headers";
 import { ROLES } from "@/constants/roles";
-import { bootstrapAdminSchema } from "@/validations/auth";
-import { countAdmins, findUserByEmail, promoteToAdmin } from "@/repositories/users";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { auth, getSession, requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { isValidPhone, normalizePhone } from "@/lib/phone";
+import {
+  countAdmins,
+  findUserByEmail,
+  promoteToAdmin,
+} from "@/repositories/users";
+import { bootstrapAdminSchema, updatePhoneSchema } from "@/validations/auth";
 
 async function ensureCredentialPassword(userId: string, password: string) {
   const hashed = await hashPassword(password);
@@ -86,6 +91,10 @@ export async function bootstrapAdminAction(input?: {
     const userId = created.user.id;
     // databaseHooks force USER — promote after create
     await promoteToAdmin(userId);
+    await db.user.update({
+      where: { id: userId },
+      data: { emailVerified: true },
+    });
 
     // Ensure still only one admin (race guard)
     const after = await countAdmins();
@@ -114,5 +123,48 @@ export async function signOutAction(): Promise<ActionResult<{ done: true }>> {
   } catch (error) {
     console.error("[auth] signOutAction", error);
     return fail("Sign out failed");
+  }
+}
+
+async function phoneTaken(phoneNumber: string, exceptUserId?: string) {
+  const existing = await db.user.findUnique({
+    where: { phoneNumber },
+    select: { id: true },
+  });
+  return Boolean(existing && existing.id !== exceptUserId);
+}
+
+export async function ensurePhoneAvailableAction(
+  phoneNumber: string,
+): Promise<ActionResult<{ phoneNumber: string }>> {
+  const normalized = normalizePhone(phoneNumber);
+  if (!isValidPhone(normalized)) return fail("Invalid phone number");
+  if (await phoneTaken(normalized)) {
+    return fail("This phone number is already registered");
+  }
+  return ok({ phoneNumber: normalized });
+}
+
+/** Attach or replace a phone without OTP so the user can log in with it. */
+export async function updatePhoneAction(
+  raw: unknown,
+): Promise<ActionResult<{ phoneNumber: string }>> {
+  try {
+    const session = await requireUser();
+    const parsed = updatePhoneSchema.safeParse(raw);
+    if (!parsed.success) return fail("Invalid phone number");
+    const phoneNumber = normalizePhone(parsed.data.phoneNumber);
+    if (!isValidPhone(phoneNumber)) return fail("Invalid phone number");
+    if (await phoneTaken(phoneNumber, session.user.id)) {
+      return fail("This phone number is already registered");
+    }
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { phoneNumber, phoneNumberVerified: true },
+    });
+    return ok({ phoneNumber });
+  } catch (error) {
+    console.error("[auth] updatePhoneAction", error);
+    return fail(error instanceof Error ? error.message : "Phone update failed");
   }
 }

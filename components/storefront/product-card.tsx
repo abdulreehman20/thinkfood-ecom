@@ -1,7 +1,7 @@
 "use client";
 
 import { FlameIcon, PlusIcon } from "lucide-react";
-import Image from "next/image";
+import { ProductImage } from "@/components/product-image";
 import type { MenuProduct } from "@/lib/catalog/types";
 import { formatRs } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
@@ -25,18 +25,17 @@ export function ProductCard({ product, onAdd, className }: ProductCardProps) {
         onClick={() => onAdd(product)}
         aria-label={`View ${product.name}`}
       >
-        <Image
+        <ProductImage
           src={product.image}
           alt={product.name}
-          fill
-          unoptimized={product.image.startsWith("http")}
-          className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+          fit="contain"
+          className="transition-transform duration-300 group-hover:scale-[1.04]"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />
         <div className="absolute inset-0 bg-linear-to-t from-brand-black/70 via-brand-black/15 to-brand-black/35" />
 
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          <h3 className="line-clamp-2 max-w-[75%] font-heading text-sm font-extrabold uppercase tracking-wide text-white drop-shadow sm:text-base">
+          <h3 className="line-clamp-2 max-w-[75%] font-heading text-sm font-extrabold tracking-wide text-white drop-shadow sm:text-base">
             {product.name}
           </h3>
           {product.spicy ? (

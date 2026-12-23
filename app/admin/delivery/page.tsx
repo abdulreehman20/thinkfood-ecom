@@ -162,7 +162,7 @@ export default function AdminDeliveryPage() {
         />
         <Button
           type="button"
-          className="font-heading text-xs font-extrabold uppercase"
+          className="font-heading text-xs font-extrabold"
           onClick={openCreate}
         >
           <PlusIcon data-icon="inline-start" className="size-4" />
@@ -252,7 +252,7 @@ export default function AdminDeliveryPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading font-extrabold uppercase">
+            <DialogTitle className="font-heading font-extrabold">
               {dialog?.mode === "edit" ? "Edit area" : "New area"}
             </DialogTitle>
             <DialogDescription>

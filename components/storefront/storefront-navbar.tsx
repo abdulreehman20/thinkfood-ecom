@@ -85,7 +85,7 @@ function UserAccountMenu({
             variant: "secondary",
             size: iconOnly ? "icon-lg" : "lg",
           }),
-          "rounded-full bg-brand-black font-heading text-xs font-bold uppercase text-white hover:bg-brand-black/90 hover:text-primary",
+          "rounded-full bg-brand-black font-heading text-xs font-bold text-white hover:bg-brand-black/90 hover:text-primary",
           !iconOnly && "px-4",
           triggerClassName,
         )}
@@ -131,9 +131,10 @@ function UserAccountMenu({
 }
 
 export function StorefrontNavbar() {
-  const { itemCount, setOpen: setCartOpen } = useCart();
-  const { isAuthenticated, setOpen: setAuthOpen } = useAuth();
+  const { itemCount, hydrated, setOpen: setCartOpen } = useCart();
+  const { isAuthenticated, isPending, setOpen: setAuthOpen } = useAuth();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const signedIn = !isPending && isAuthenticated;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
@@ -145,7 +146,7 @@ export function StorefrontNavbar() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3 py-2 font-heading text-sm font-bold uppercase tracking-wide text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-full px-3 py-2 font-heading text-sm font-bold tracking-wide text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
             >
               {item.label}
             </Link>
@@ -153,7 +154,10 @@ export function StorefrontNavbar() {
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <CartIconButton count={itemCount} onClick={() => setCartOpen(true)} />
+          <CartIconButton
+            count={hydrated ? itemCount : 0}
+            onClick={() => setCartOpen(true)}
+          />
 
           <a
             href={siteConfig.phoneHref}
@@ -166,7 +170,7 @@ export function StorefrontNavbar() {
             <PhoneIcon className="size-4" />
           </a>
 
-          {isAuthenticated ? (
+          {signedIn ? (
             <>
               <UserAccountMenu triggerClassName="hidden sm:inline-flex" />
               <UserAccountMenu iconOnly triggerClassName="sm:hidden" />
@@ -176,7 +180,7 @@ export function StorefrontNavbar() {
               <Button
                 variant="secondary"
                 size="lg"
-                className="hidden rounded-full bg-brand-black px-4 font-heading text-xs font-bold uppercase text-white hover:bg-brand-black/90 hover:text-primary sm:inline-flex"
+                className="hidden rounded-full bg-brand-black px-4 font-heading text-xs font-bold text-white hover:bg-brand-black/90 hover:text-primary sm:inline-flex"
                 onClick={() => setAuthOpen(true)}
               >
                 <LogInIcon data-icon="inline-start" className="size-4" />
@@ -209,7 +213,7 @@ export function StorefrontNavbar() {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="right" className="w-full sm:max-w-sm">
           <SheetHeader>
-            <SheetTitle className="font-heading text-lg font-extrabold uppercase">
+            <SheetTitle className="font-heading text-lg font-extrabold">
               Menu
             </SheetTitle>
             <SheetDescription>Navigate ThinkFood</SheetDescription>
@@ -219,24 +223,24 @@ export function StorefrontNavbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
+                className="rounded-2xl px-4 py-3 font-heading text-base font-bold tracking-wide hover:bg-muted"
                 onClick={() => setMobileOpen(false)}
               >
                 {item.label}
               </Link>
             ))}
-            {isAuthenticated ? (
+            {signedIn ? (
               <>
                 <Link
                   href="/users"
-                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
+                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold tracking-wide hover:bg-muted"
                   onClick={() => setMobileOpen(false)}
                 >
                   Account
                 </Link>
                 <Link
                   href="/history"
-                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold uppercase tracking-wide hover:bg-muted"
+                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold tracking-wide hover:bg-muted"
                   onClick={() => setMobileOpen(false)}
                 >
                   Orders

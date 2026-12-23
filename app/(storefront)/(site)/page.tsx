@@ -4,6 +4,7 @@ import {
   MenuBrowse,
   ReviewsCarousel,
 } from "@/components/storefront";
+import { MenuBrowseSkeleton } from "@/components/storefront/storefront-skeletons";
 import { reviews } from "@/lib/dummy/reviews";
 import { getStorefrontCatalog } from "@/repositories/catalog";
 
@@ -24,11 +25,7 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col gap-10 pb-16 pt-4 sm:gap-12 sm:pt-6 md:gap-14">
       <HeroSlider />
-      <Suspense
-        fallback={
-          <p className="px-4 text-sm text-muted-foreground">Loading menu…</p>
-        }
-      >
+      <Suspense fallback={<MenuBrowseSkeleton />}>
         <HomeCatalog />
       </Suspense>
       <ReviewsCarousel reviews={reviews} />

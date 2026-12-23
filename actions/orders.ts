@@ -12,12 +12,8 @@ import {
   canTransitionPaymentStatus,
 } from "@/constants/payment-status";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
-import {
-  type AuthUser,
-  isVerifiedForSensitiveActions,
-  requireAdmin,
-  requireUser,
-} from "@/lib/auth";
+import { type AuthUser, requireAdmin, requireUser } from "@/lib/auth";
+import { formatDisplayName } from "@/lib/format-display-name";
 import { computeOrderTotals } from "@/lib/utils/order-pricing";
 import { getDeliveryAreaById } from "@/repositories/delivery";
 import { notifyAdmins } from "@/repositories/notifications";
@@ -158,9 +154,6 @@ export async function placeOrderAction(
   try {
     const session = await requireUser();
     const user = session.user as AuthUser;
-    if (!isVerifiedForSensitiveActions(user)) {
-      return fail("Verify your email or phone before placing an order");
-    }
 
     const parsed = placeOrderSchema.safeParse(raw);
     if (!parsed.success) return fail("Invalid order");
@@ -197,7 +190,7 @@ export async function placeOrderAction(
       });
       lineItems.push({
         productId: product.id,
-        name: product.name,
+        name: formatDisplayName(product.name),
         imageUrl: product.imageUrl,
         unitPrice,
         quantity: item.quantity,
@@ -261,7 +254,7 @@ export async function placeOrderAction(
 
     await notifyAdmins({
       type: "order",
-      title: "New order placed",
+      title: "New order",
       body: `Order #${order.orderNumber} from ${parsed.data.customerName} needs attention.`,
       href: "/admin/orders",
     });

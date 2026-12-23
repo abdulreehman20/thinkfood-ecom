@@ -54,7 +54,7 @@ function NavLinks({
             <button
               key={item.id}
               type="button"
-              className="inline-flex items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+              className="inline-flex items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
               onClick={() => {
                 logout();
                 onNavigate?.();
@@ -69,7 +69,7 @@ function NavLinks({
               key={item.id}
               href={item.href}
               className={cn(
-                "inline-flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
+                "inline-flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
                 active
                   ? "bg-brand-black text-white"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -118,7 +118,7 @@ export function AccountSidebar() {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent side="left" className="w-full sm:max-w-xs">
             <SheetHeader>
-              <SheetTitle className="font-heading font-extrabold uppercase">
+              <SheetTitle className="font-heading font-extrabold">
                 Account
               </SheetTitle>
             </SheetHeader>

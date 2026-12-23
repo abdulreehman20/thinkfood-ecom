@@ -48,7 +48,7 @@ function ContactDetail({
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <h3 className="font-heading text-sm font-extrabold uppercase tracking-wide">
+        <h3 className="font-heading text-sm font-extrabold tracking-wide">
           {title}
         </h3>
         <div className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -124,10 +124,10 @@ export function ContactSection({ className }: ContactSectionProps) {
       )}
     >
       <div>
-        <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-primary">
+        <p className="font-heading text-xs font-bold tracking-[0.2em] text-primary">
           Get in touch
         </p>
-        <h2 className="mt-2 font-heading text-3xl font-extrabold uppercase tracking-tight sm:text-4xl">
+        <h2 className="mt-2 font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
           Contact details
         </h2>
         <p className="mt-3 max-w-md text-sm text-muted-foreground">
@@ -224,7 +224,7 @@ export function ContactSection({ className }: ContactSectionProps) {
       </div>
 
       <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
-        <h2 className="font-heading text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">
+        <h2 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
           Connect With Us
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -305,7 +305,7 @@ export function ContactSection({ className }: ContactSectionProps) {
             type="submit"
             size="lg"
             disabled={submitting}
-            className="h-12 font-heading text-sm font-extrabold uppercase"
+            className="h-12 font-heading text-sm font-extrabold"
           >
             {submitting ? "Sending…" : "Send Message"}
           </Button>

@@ -14,13 +14,19 @@ import {
   createCategoryAction,
   listCategoriesAction,
 } from "@/actions/categories";
-import { createProductAction, updateProductAction } from "@/actions/products";
+import {
+  createProductAction,
+  updateProductAction,
+  uploadProductImageAction,
+} from "@/actions/products";
+import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
 import { computeSalePrice, formatPkr } from "@/lib/utils/money";
 
@@ -58,7 +64,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
   >([]);
   const [form, setForm] = React.useState<FormState>({
     categoryId: product?.categoryId ?? "",
-    name: product?.name ?? "",
+    name: product?.name ? formatDisplayName(product.name) : "",
     description: product?.description ?? "",
     originalPrice: product ? String(product.price) : "",
     discountPercent: product ? String(product.discountPercent ?? 0) : "0",
@@ -71,6 +77,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
   const [categoryOpen, setCategoryOpen] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const [pendingFile, setPendingFile] = React.useState<File | null>(null);
 
   const seedCategoryId = product?.categoryId;
 
@@ -87,7 +94,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
             ...current,
             categoryId: current.categoryId || selected.id,
           }));
-          setCategoryQuery(selected.name);
+          setCategoryQuery(formatDisplayName(selected.name));
         }
       }
     })();
@@ -135,6 +142,24 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     event.preventDefault();
     if (pending) return;
     setPending(true);
+    let imageUrl = form.image;
+    let imageKey = product?.imageKey ?? null;
+    if (pendingFile) {
+      const body = new FormData();
+      body.set("file", pendingFile);
+      const uploaded = await uploadProductImageAction(body);
+      if (!uploaded.ok) {
+        setPending(false);
+        toast.add({
+          title: "Upload failed",
+          description: uploaded.error,
+          type: "error",
+        });
+        return;
+      }
+      imageUrl = uploaded.data.imageUrl;
+      imageKey = uploaded.data.imageKey;
+    }
     const payload = {
       name: form.name,
       description: form.description,
@@ -142,7 +167,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       price: originalPrice,
       discountPercent,
       discountLabel: form.discountLabel || null,
-      imageUrl: form.image,
+      imageUrl,
+      imageKey,
       isPopular: form.isPopular,
     };
 
@@ -198,7 +224,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
-            <h2 className="font-heading text-base font-extrabold uppercase">
+            <h2 className="font-heading text-base font-extrabold">
               Basic Information
             </h2>
             <div className="mt-4 flex flex-col gap-4">
@@ -210,14 +236,20 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                     value={
                       categoryOpen
                         ? categoryQuery
-                        : (selectedCategory?.name ?? categoryQuery)
+                        : selectedCategory
+                          ? formatDisplayName(selectedCategory.name)
+                          : categoryQuery
                     }
                     onChange={(event) => {
                       setCategoryQuery(event.target.value);
                       setCategoryOpen(true);
                     }}
                     onFocus={() => {
-                      setCategoryQuery(selectedCategory?.name ?? "");
+                      setCategoryQuery(
+                        selectedCategory
+                          ? formatDisplayName(selectedCategory.name)
+                          : "",
+                      );
                       setCategoryOpen(true);
                     }}
                     placeholder="Search or type a new category"
@@ -233,11 +265,11 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                             className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-muted"
                             onClick={() => {
                               setField("categoryId", item.id);
-                              setCategoryQuery(item.name);
+                              setCategoryQuery(formatDisplayName(item.name));
                               setCategoryOpen(false);
                             }}
                           >
-                            {item.name}
+                            {formatDisplayName(item.name)}
                           </button>
                         </li>
                       ))}
@@ -285,7 +317,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
-            <h2 className="font-heading text-base font-extrabold uppercase">
+            <h2 className="font-heading text-base font-extrabold">
               Pricing & Discount
             </h2>
             <div className="mt-4 flex flex-col gap-4">
@@ -364,7 +396,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
         <div className="flex flex-col gap-4">
           <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-heading text-base font-extrabold uppercase">
+              <h2 className="font-heading text-base font-extrabold">
                 Product Images
               </h2>
               <span className="text-sm text-muted-foreground">
@@ -380,15 +412,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
-                  // File upload needs Neon storage env; URL paste works without it.
-                  // Preview uses object URL; persist still needs a public image URL or upload.
+                  setPendingFile(file);
                   setField("image", URL.createObjectURL(file));
-                  toast.add({
-                    title: "Preview only",
-                    description:
-                      "Paste a public image URL to persist until Blob upload is wired in the action.",
-                    type: "warning",
-                  });
                 }}
               />
               <Button
@@ -400,7 +425,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                 <UploadIcon data-icon="inline-start" className="size-4" />
                 Choose Files
               </Button>
-              <div className="flex items-center gap-3 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+              <div className="flex items-center gap-3 text-[10px] font-semibold tracking-wide text-muted-foreground">
                 <span className="h-px flex-1 bg-border" />
                 Or paste URL
                 <span className="h-px flex-1 bg-border" />
@@ -418,6 +443,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                   className="h-10 shrink-0 rounded-2xl"
                   onClick={() => {
                     if (!imageUrl.trim()) return;
+                    setPendingFile(null);
                     setField("image", imageUrl.trim());
                     setImageUrl("");
                   }}
@@ -427,17 +453,24 @@ export function ProductForm({ mode, product }: ProductFormProps) {
               </div>
               {form.image ? (
                 <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-muted">
-                  <Image
-                    src={form.image}
-                    alt={form.name || "Product preview"}
-                    fill
-                    className="object-cover"
-                    sizes="360px"
-                    unoptimized={
-                      form.image.startsWith("blob:") ||
-                      form.image.startsWith("http")
-                    }
-                  />
+                  {form.image.startsWith("blob:") ? (
+                    <Image
+                      src={form.image}
+                      alt={form.name || "Product preview"}
+                      fill
+                      className="object-contain p-2"
+                      sizes="360px"
+                      unoptimized
+                    />
+                  ) : (
+                    <ProductImage
+                      src={form.image}
+                      alt={form.name || "Product preview"}
+                      fit="contain"
+                      sizes="360px"
+                      className="p-2"
+                    />
+                  )}
                 </div>
               ) : (
                 <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/30 text-muted-foreground">
@@ -452,7 +485,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
             type="submit"
             size="lg"
             disabled={pending}
-            className="h-12 w-full rounded-2xl font-heading text-sm font-extrabold uppercase"
+            className="h-12 w-full rounded-2xl font-heading text-sm font-extrabold"
           >
             {pending ? (
               <>

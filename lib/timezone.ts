@@ -25,9 +25,7 @@ export function karachiMonthPrefix(date = new Date()): string {
 
 export function karachiMonthBounds(yyyyMm: string): { start: Date; end: Date } {
   const [y, m] = yyyyMm.split("-").map(Number);
-  const start = new Date(
-    `${yyyyMm}-01T00:00:00+05:00`,
-  );
+  const start = new Date(`${yyyyMm}-01T00:00:00+05:00`);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const end = new Date(
     `${yyyyMm}-${String(lastDay).padStart(2, "0")}T23:59:59.999+05:00`,

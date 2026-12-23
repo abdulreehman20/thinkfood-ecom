@@ -1,8 +1,8 @@
 "use client";
 
 import { MinusIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
-import Image from "next/image";
 import * as React from "react";
+import { ProductImage } from "@/components/product-image";
 import { useCart } from "@/components/storefront/providers/cart-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,25 +62,23 @@ export function ProductDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[min(94vh,56rem)] w-[min(96vw,72rem)] gap-0 overflow-hidden p-0 sm:max-w-5xl md:max-w-6xl"
+        className="max-h-[min(96vh,64rem)] w-[min(98vw,80rem)] gap-0 overflow-hidden p-0 sm:max-w-6xl md:max-w-7xl"
       >
         <div className="grid max-h-[inherit] overflow-y-auto md:grid-cols-2 md:overflow-hidden">
-          <div className="relative aspect-square bg-brand-black md:aspect-auto md:min-h-[36rem]">
-            <Image
+          <div className="relative min-h-[18rem] bg-muted md:min-h-[42rem]">
+            <ProductImage
               src={product.image}
               alt={product.name}
-              fill
-              unoptimized={product.image.startsWith("http")}
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, 50vw"
+              fit="contain"
+              sizes="(max-width: 768px) 100vw, 55vw"
+              className="p-3"
             />
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-brand-black/50 to-transparent md:hidden" />
           </div>
 
           <div className="flex flex-col gap-4 p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <DialogTitle className="font-heading text-xl font-extrabold uppercase tracking-wide">
+                <DialogTitle className="font-heading text-xl font-extrabold tracking-wide">
                   {product.name}
                 </DialogTitle>
                 <div className="mt-2 flex flex-wrap items-baseline gap-2">
@@ -172,7 +170,7 @@ export function ProductDetailDialog({
               <Button
                 type="button"
                 size="lg"
-                className="h-11 flex-1 font-heading text-sm font-extrabold uppercase sm:max-w-[16rem]"
+                className="h-11 flex-1 font-heading text-sm font-extrabold sm:max-w-[16rem]"
                 onClick={handleAdd}
               >
                 {formatRs(total)} | Add to Cart →

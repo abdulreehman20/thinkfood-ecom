@@ -23,7 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={cn("h-full font-sans antialiased", inter.variable, geistMono.variable)}
+      className={cn(
+        "h-full font-sans antialiased",
+        inter.variable,
+        geistMono.variable,
+      )}
     >
       <body className="flex min-h-full flex-col">
         <TooltipProvider>{children}</TooltipProvider>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { OrderDetail } from "@/components/storefront/order-detail";
+import { OrderDetailSkeleton } from "@/components/storefront/storefront-skeletons";
 import { requireUserOrRedirect } from "@/lib/auth";
 import { getUserOrderByNumber } from "@/repositories/orders";
 
@@ -22,11 +23,7 @@ export default function OrderHistoryDetailPage({
   params: Promise<{ orderNumber: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <p className="text-sm text-muted-foreground">Loading order…</p>
-      }
-    >
+    <Suspense fallback={<OrderDetailSkeleton />}>
       <HistoryOrderDetail params={params} />
     </Suspense>
   );

@@ -1,4 +1,5 @@
 import type { MenuCategory, MenuProduct } from "@/lib/catalog/types";
+import { formatDisplayName } from "@/lib/format-display-name";
 
 const FALLBACK_BANNER = "/demo/foodsinn.webp";
 
@@ -78,7 +79,7 @@ export function toMenuProduct(
 
   return {
     id: product.id,
-    name: product.name,
+    name: formatDisplayName(product.name),
     description: product.description,
     categoryId: product.categoryId,
     image: product.imageUrl || FALLBACK_BANNER,
@@ -95,7 +96,7 @@ export function toMenuCategory(
   return {
     id: category.slug,
     dbId: category.id,
-    label: category.name,
+    label: formatDisplayName(category.name),
     href: `#${category.slug}`,
     bannerImage:
       bannerImage || categoryBannerImage(category.slug, category.name),

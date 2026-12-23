@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+import { ProductImage } from "@/components/product-image";
 import { Badge } from "@/components/ui/badge";
 import {
   type AppOrderStatus,
@@ -68,12 +68,9 @@ export function OrderHistoryList({ orders }: { orders: HistoryOrderCard[] }) {
                         key={thumb.id}
                         className="relative size-12 overflow-hidden rounded-xl ring-2 ring-card sm:size-14"
                       >
-                        <Image
+                        <ProductImage
                           src={thumb.imageUrl}
                           alt={thumb.name}
-                          fill
-                          unoptimized={thumb.imageUrl.startsWith("http")}
-                          className="object-cover"
                           sizes="56px"
                         />
                       </div>
@@ -82,7 +79,7 @@ export function OrderHistoryList({ orders }: { orders: HistoryOrderCard[] }) {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-heading text-sm font-bold uppercase">
+                      <p className="font-heading text-sm font-bold">
                         Order #{order.orderNumber}
                       </p>
                       <Badge
@@ -105,7 +102,7 @@ export function OrderHistoryList({ orders }: { orders: HistoryOrderCard[] }) {
 
                   <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                     <div className="text-right">
-                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <p className="text-[10px] tracking-wide text-muted-foreground">
                         Total
                       </p>
                       <p className="font-heading text-sm font-extrabold sm:text-base">

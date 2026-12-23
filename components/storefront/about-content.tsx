@@ -31,7 +31,7 @@ export function AboutContent({
         <section key={section.id} aria-labelledby={`about-${section.id}`}>
           <h2
             id={`about-${section.id}`}
-            className="font-heading text-xl font-extrabold uppercase tracking-tight sm:text-2xl"
+            className="font-heading text-xl font-extrabold tracking-tight sm:text-2xl"
           >
             {section.title}
           </h2>

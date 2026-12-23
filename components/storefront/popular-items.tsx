@@ -25,7 +25,7 @@ export function PopularItems({
       <div className="mb-5 flex flex-col gap-1">
         <h2
           id="popular-heading"
-          className="inline-flex items-center gap-2 font-heading text-2xl font-extrabold uppercase tracking-tight sm:text-3xl"
+          className="inline-flex items-center gap-2 font-heading text-2xl font-extrabold tracking-tight sm:text-3xl"
         >
           Popular Items
           <FlameIcon className="size-5 text-primary sm:size-6" aria-hidden />

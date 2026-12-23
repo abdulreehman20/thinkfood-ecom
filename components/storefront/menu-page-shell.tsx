@@ -14,7 +14,7 @@ export function MenuPageShell({ children }: { children: React.ReactNode }) {
             href="/"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
-              "h-10 border-white/40 bg-transparent font-heading text-xs font-bold uppercase text-white hover:bg-white/10 hover:text-primary",
+              "h-10 border-white/40 bg-transparent font-heading text-xs font-bold text-white hover:bg-white/10 hover:text-primary",
             )}
           >
             <ChevronLeftIcon data-icon="inline-start" className="size-4" />
