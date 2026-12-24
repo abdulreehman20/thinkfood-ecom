@@ -12,6 +12,16 @@ type CatalogProductCardProps = {
   className?: string;
 };
 
+function discountPercent(product: MenuProduct) {
+  if (
+    typeof product.originalPrice !== "number" ||
+    product.originalPrice <= product.price
+  ) {
+    return null;
+  }
+  return Math.round((1 - product.price / product.originalPrice) * 100);
+}
+
 export function CatalogProductCard({
   product,
   onAdd,
@@ -20,63 +30,52 @@ export function CatalogProductCard({
   const originalPrice = product.originalPrice;
   const hasDiscount =
     typeof originalPrice === "number" && originalPrice > product.price;
+  const off = discountPercent(product);
 
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm",
+        "flex min-h-[8.5rem] overflow-hidden rounded-2xl border border-border bg-white shadow-sm",
         className,
       )}
     >
       <button
         type="button"
-        className="relative aspect-[4/3] w-full overflow-hidden bg-muted"
+        className="flex min-w-0 flex-1 flex-col justify-between p-3.5 text-left sm:p-4"
+        onClick={() => onAdd(product)}
+      >
+        <h3 className="font-heading text-sm font-extrabold tracking-wide sm:text-[0.95rem]">
+          {product.name}
+        </h3>
+        <span className="mt-3 inline-flex flex-wrap items-baseline gap-1.5 text-sm">
+          {hasDiscount ? (
+            <>
+              <span className="text-muted-foreground line-through">
+                {formatRs(originalPrice)}
+              </span>
+              <span className="font-bold">{formatRs(product.price)}</span>
+            </>
+          ) : (
+            <span className="font-bold">{formatRs(product.price)}</span>
+          )}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="relative m-2 size-[7.25rem] shrink-0 overflow-hidden rounded-xl bg-muted sm:size-32"
         onClick={() => onAdd(product)}
         aria-label={`View ${product.name}`}
       >
-        <ProductImage
-          src={product.image}
-          alt={product.name}
-          fit="contain"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-        />
-      </button>
-      <div className="flex min-w-0 flex-1 flex-col p-3">
-        <button
-          type="button"
-          className="text-left"
-          onClick={() => onAdd(product)}
-        >
-          <h3 className="font-heading text-sm font-extrabold tracking-wide">
-            {product.name}
-          </h3>
-          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-            {product.description}
-          </p>
-        </button>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            {hasDiscount ? (
-              <>
-                <span className="text-muted-foreground line-through">
-                  {formatRs(originalPrice)}
-                </span>
-                <span className="font-bold">{formatRs(product.price)}</span>
-              </>
-            ) : (
-              <span className="font-bold">{formatRs(product.price)}</span>
-            )}
+        <ProductImage src={product.image} alt={product.name} sizes="128px" />
+        {off ? (
+          <span className="absolute top-1.5 right-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-brand-black">
+            {off}% OFF
           </span>
-          <button
-            type="button"
-            className="flex size-9 items-center justify-center rounded-full bg-brand-black text-primary"
-            aria-label={`View ${product.name}`}
-            onClick={() => onAdd(product)}
-          >
-            <PlusIcon className="size-4" />
-          </button>
-        </div>
-      </div>
+        ) : null}
+        <span className="absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full bg-brand-black text-white shadow-sm">
+          <PlusIcon className="size-3.5" />
+        </span>
+      </button>
     </article>
   );
 }

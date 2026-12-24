@@ -82,7 +82,7 @@ export function toMenuProduct(
     name: formatDisplayName(product.name),
     description: product.description,
     categoryId: product.categoryId,
-    image: product.imageUrl || FALLBACK_BANNER,
+    image: product.imageUrl,
     price: sellPrice,
     originalPrice: hasDiscount ? product.price : undefined,
     popular: options?.popular ?? Boolean(product.isPopular),

@@ -38,7 +38,7 @@ export function PopularItems({
           No popular items yet.
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} onAdd={onAdd} />
           ))}

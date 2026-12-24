@@ -11,14 +11,18 @@ import { PrismaClient } from "@prisma/client";
  */
 
 export const DEFAULT_CATEGORIES = [
-  { name: "Deals", slug: "deals", sortOrder: 1 },
-  { name: "Appetizers", slug: "appetizers", sortOrder: 2 },
-  { name: "Noodles", slug: "noodles", sortOrder: 3 },
-  { name: "Rice", slug: "rice", sortOrder: 4 },
-  { name: "Soups", slug: "soups", sortOrder: 5 },
-  { name: "Burgers", slug: "burgers", sortOrder: 6 },
-  { name: "Drinks", slug: "drinks", sortOrder: 7 },
-  { name: "Desserts", slug: "desserts", sortOrder: 8 },
+  { name: "Starter", slug: "starter", sortOrder: 1 },
+  { name: "Burgers", slug: "burgers", sortOrder: 2 },
+  { name: "Pizza", slug: "pizza", sortOrder: 3 },
+  { name: "Sandwiches", slug: "sandwiches", sortOrder: 4 },
+  { name: "Roll", slug: "roll", sortOrder: 5 },
+  { name: "Pasta", slug: "pasta", sortOrder: 6 },
+  { name: "Fries", slug: "fries", sortOrder: 7 },
+  { name: "Rice", slug: "rice", sortOrder: 8 },
+  { name: "Noodles", slug: "noodles", sortOrder: 9 },
+  { name: "Steaks", slug: "steaks", sortOrder: 10 },
+  { name: "Sauces", slug: "sauces", sortOrder: 11 },
+  { name: "Drinks", slug: "drinks", sortOrder: 12 },
 ] as const;
 
 async function main() {

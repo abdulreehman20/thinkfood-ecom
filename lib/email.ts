@@ -12,14 +12,17 @@ export async function sendOtpEmail(input: {
   otp: string;
   type: string;
 }) {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("Email sending is not configured. Set RESEND_API_KEY.");
   }
 
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!from) {
+    throw new Error("Email sending is not configured. Set RESEND_FROM_EMAIL.");
+  }
+
   const resend = new Resend(apiKey);
-  const from =
-    process.env.RESEND_FROM_EMAIL?.trim() || "ThinkFood <beth.t@example.com>";
   const subject = SUBJECT[input.type] ?? "Your ThinkFood verification code";
 
   const { error } = await resend.emails.send(

@@ -15,9 +15,9 @@ export const adminNav: AdminNavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/admin/dashboard" },
   { id: "orders", label: "Orders", href: "/admin/orders" },
   { id: "products", label: "Products", href: "/admin/product" },
-  { id: "users", label: "Users", href: "/admin/users" },
   { id: "delivery", label: "Delivery", href: "/admin/delivery" },
   { id: "contact", label: "Contact", href: "/admin/contact" },
+  { id: "users", label: "Users", href: "/admin/users" },
   { id: "settings", label: "Settings", href: "/admin/settings" },
 ];
 
