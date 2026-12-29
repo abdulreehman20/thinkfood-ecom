@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import { ensurePhoneAvailableAction, updatePhoneAction } from "@/actions/auth";
 import { EmailOtpFields } from "@/components/auth/email-otp-fields";
@@ -48,7 +49,16 @@ function GoogleGlyph() {
   );
 }
 
+function authReturnPath() {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) {
+    return next;
+  }
+  return window.location.pathname || "/";
+}
+
 export function AuthDialog() {
+  const router = useRouter();
   const { isOpen, setOpen, isAuthenticated, user, logout, refresh } = useAuth();
   const [mode, setMode] = React.useState<Mode>("signin");
   const [email, setEmail] = React.useState("");
@@ -94,6 +104,14 @@ export function AuthDialog() {
     refresh();
     resetFields();
     setOpen(false);
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (
+      next?.startsWith("/") &&
+      !next.startsWith("//") &&
+      !next.includes("\\")
+    ) {
+      router.push(next);
+    }
   }
 
   async function verifyOtp() {
@@ -231,6 +249,14 @@ export function AuthDialog() {
       refresh();
       resetFields();
       setOpen(false);
+      const next = new URLSearchParams(window.location.search).get("next");
+      if (
+        next?.startsWith("/") &&
+        !next.startsWith("//") &&
+        !next.includes("\\")
+      ) {
+        router.push(next);
+      }
     } catch (error) {
       toast.add({
         title:
@@ -255,7 +281,7 @@ export function AuthDialog() {
   async function handleGoogle() {
     await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/",
+      callbackURL: authReturnPath(),
     });
   }
 

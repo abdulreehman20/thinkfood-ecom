@@ -92,10 +92,10 @@ export function OrderHistoryList({ orders }: { orders: HistoryOrderCard[] }) {
                           order.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                    <p className="mt-1 hidden text-xs text-muted-foreground sm:block sm:text-sm">
                       Placed on {new Date(order.placedAt).toLocaleString()}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">
+                    <p className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block sm:text-sm">
                       {itemCount} items · {order.shippingAddress}
                     </p>
                   </div>

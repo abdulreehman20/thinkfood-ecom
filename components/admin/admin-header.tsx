@@ -139,7 +139,10 @@ export function AdminHeader() {
       </div>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-md">
+        <SheetContent
+          side="right"
+          className="flex h-full w-[90%] max-w-none flex-col data-[side=right]:h-full data-[side=right]:w-[90%] data-[side=right]:max-w-none sm:max-w-md data-[side=right]:sm:max-w-md"
+        >
           <SheetHeader>
             <SheetTitle className="font-heading font-extrabold">
               Notifications
@@ -164,7 +167,7 @@ export function AdminHeader() {
               </TabsList>
             </Tabs>
           </div>
-          <ul className="mt-4 flex flex-col gap-2 px-4 pb-6">
+          <ul className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-6">
             {visible.length === 0 ? (
               <li className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                 No notifications yet.

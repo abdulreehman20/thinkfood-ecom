@@ -72,9 +72,7 @@ export function ReviewsCarousel({ reviews, className }: ReviewsCarouselProps) {
         >
           What guests say
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Recent Google-style reviews — ready to swap for live sync later.
-        </p>
+        <p className="text-sm text-muted-foreground">Reviews from Google.</p>
       </div>
 
       <Carousel

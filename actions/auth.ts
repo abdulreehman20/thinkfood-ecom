@@ -10,7 +10,7 @@ import {
   invalid,
   ok,
 } from "@/lib/action-result";
-import { auth, getSession, requireUser } from "@/lib/auth";
+import { type AuthUser, auth, getSession, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import {
@@ -177,6 +177,39 @@ export async function updatePhoneAction(
     return failFrom(
       error,
       "Your phone number could not be updated. Please try again.",
+    );
+  }
+}
+
+export async function deleteAccountAction(): Promise<
+  ActionResult<{ done: true }>
+> {
+  try {
+    const session = await requireUser();
+    const user = session.user as AuthUser;
+    if (user.role === ROLES.ADMIN) {
+      const admins = await countAdmins();
+      if (admins <= 1) {
+        return fail("Cannot delete the sole admin account");
+      }
+    }
+
+    await db.$transaction([
+      db.order.updateMany({
+        where: { userId: user.id },
+        data: { userId: null },
+      }),
+      db.session.deleteMany({ where: { userId: user.id } }),
+      db.account.deleteMany({ where: { userId: user.id } }),
+      db.user.delete({ where: { id: user.id } }),
+    ]);
+
+    return ok({ done: true });
+  } catch (error) {
+    console.error("[auth] deleteAccountAction", error);
+    return failFrom(
+      error,
+      "Your account could not be deleted. Please try again.",
     );
   }
 }

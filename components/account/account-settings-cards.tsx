@@ -1,16 +1,36 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import {
+  LaptopIcon,
+  PencilIcon,
+  SmartphoneIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { updatePhoneAction } from "@/actions/auth";
+import { deleteAccountAction, updatePhoneAction } from "@/actions/auth";
 import { deleteAdminAccountGuardAction } from "@/actions/settings";
 import { EmailOtpFields } from "@/components/auth/email-otp-fields";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/toast";
-import { authClient, useSession } from "@/lib/auth-client";
+import {
+  authClient,
+  requestPasswordReset,
+  useSession,
+} from "@/lib/auth-client";
+import { parseUserAgent } from "@/lib/parse-user-agent";
 import { cn } from "@/lib/utils";
 
 type SessionRow = {
@@ -71,6 +91,8 @@ export function AccountSettingsCards({
   const router = useRouter();
   const { data, refetch } = useSession();
   const user = data?.user;
+  const currentToken = data?.session?.token;
+  const currentSessionId = data?.session?.id;
   const [name, setName] = React.useState(user?.name ?? "");
   const [email, setEmail] = React.useState(user?.email ?? "");
   const [phone, setPhone] = React.useState(
@@ -85,6 +107,10 @@ export function AccountSettingsCards({
   const [pending, setPending] = React.useState(false);
   const [emailOtp, setEmailOtp] = React.useState("");
   const [pendingEmail, setPendingEmail] = React.useState("");
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [deleteProgress, setDeleteProgress] = React.useState(0);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleted, setDeleted] = React.useState(false);
 
   React.useEffect(() => {
     if (!user) return;
@@ -215,6 +241,37 @@ export function AccountSettingsCards({
     }
   }
 
+  async function sendResetLink() {
+    const nextEmail = user?.email?.trim();
+    if (!nextEmail) {
+      toast.add({ title: "No email on this account", type: "error" });
+      return;
+    }
+    setPending(true);
+    const { error } = await requestPasswordReset({
+      email: nextEmail,
+      redirectTo: "/reset-password",
+    });
+    setPending(false);
+    if (
+      error &&
+      !/not found|no user|doesn't exist/i.test(error.message ?? "")
+    ) {
+      toast.add({
+        title: "Reset link not sent",
+        description: error.message,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({
+      title: "Check your email",
+      description:
+        "If an account exists for that address, we sent a reset link.",
+      type: "success",
+    });
+  }
+
   async function toggleGoogle() {
     setPending(true);
     const result = googleLinked
@@ -249,6 +306,11 @@ export function AccountSettingsCards({
     await loadMeta();
   }
 
+  async function signOutCurrent() {
+    await authClient.signOut();
+    router.push("/");
+  }
+
   async function deleteAccount() {
     if (variant === "admin") {
       const guard = await deleteAdminAccountGuardAction();
@@ -261,17 +323,28 @@ export function AccountSettingsCards({
         return;
       }
     }
-    const result = await authClient.deleteUser();
-    if (result.error) {
+    setDeleting(true);
+    setDeleted(false);
+    setDeleteProgress(20);
+    const result = await deleteAccountAction();
+    if (!result.ok) {
+      setDeleting(false);
+      setDeleteProgress(0);
       toast.add({
         title: "Account not deleted",
-        description: result.error.message,
+        description: result.error,
         type: "error",
       });
       return;
     }
-    toast.add({ title: "Account deleted", type: "success" });
-    router.push("/");
+    setDeleteProgress(100);
+    setDeleted(true);
+    toast.add({ title: "Your account is deleted", type: "success" });
+    window.setTimeout(() => {
+      void authClient.signOut().finally(() => {
+        router.push("/");
+      });
+    }, 700);
   }
 
   const left = (
@@ -389,6 +462,14 @@ export function AccountSettingsCards({
               onChange={(event) => setCurrentPassword(event.target.value)}
               className="h-10 rounded-2xl"
             />
+            <button
+              type="button"
+              className="w-fit text-left text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+              disabled={pending}
+              onClick={() => void sendResetLink()}
+            >
+              Forgot password?
+            </button>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="settings-new-password">New Password</Label>
@@ -494,29 +575,52 @@ export function AccountSettingsCards({
               No sessions listed.
             </li>
           ) : (
-            sessions.map((session) => (
-              <li
-                key={session.token}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-border px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    {session.userAgent || "Unknown device"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {session.ipAddress || "Unknown IP"}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void revoke(session.token)}
+            sessions.map((session) => {
+              const parsed = parseUserAgent(session.userAgent);
+              const isCurrent = Boolean(
+                (currentToken && session.token === currentToken) ||
+                  (currentSessionId && session.id === currentSessionId),
+              );
+              const DeviceIcon = parsed.mobile ? SmartphoneIcon : LaptopIcon;
+              return (
+                <li
+                  key={session.token}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-border px-3 py-2"
                 >
-                  Revoke
-                </Button>
-              </li>
-            ))
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+                      <DeviceIcon className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {parsed.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {isCurrent
+                          ? "Current session"
+                          : session.createdAt
+                            ? formatDistanceToNow(new Date(session.createdAt), {
+                                addSuffix: true,
+                              })
+                            : "Unknown time"}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      void (isCurrent
+                        ? signOutCurrent()
+                        : revoke(session.token))
+                    }
+                  >
+                    {isCurrent ? "Sign Out" : "Revoke"}
+                  </Button>
+                </li>
+              );
+            })
           )}
         </ul>
       </Card>
@@ -528,7 +632,12 @@ export function AccountSettingsCards({
         <Button
           type="button"
           variant="destructive"
-          onClick={() => void deleteAccount()}
+          onClick={() => {
+            setDeleteProgress(0);
+            setDeleted(false);
+            setDeleting(false);
+            setDeleteOpen(true);
+          }}
         >
           Delete Account
         </Button>
@@ -536,11 +645,69 @@ export function AccountSettingsCards({
     </div>
   );
 
+  const deleteDialog = (
+    <Dialog
+      open={deleteOpen}
+      onOpenChange={(open) => {
+        if (deleting) return;
+        setDeleteOpen(open);
+      }}
+    >
+      <DialogContent className="sm:max-w-md" showCloseButton={!deleting}>
+        <DialogHeader>
+          <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <Trash2Icon className="size-5" />
+          </div>
+          <DialogTitle className="font-heading text-lg font-extrabold">
+            Delete account
+          </DialogTitle>
+          <DialogDescription>
+            Are you sure you want to delete your account? Your login will be
+            removed. Past orders stay on file.
+          </DialogDescription>
+        </DialogHeader>
+        {deleting || deleted ? (
+          <div className="flex flex-col gap-2">
+            <Progress value={deleteProgress} />
+            <p className="text-sm text-muted-foreground">
+              {deleted
+                ? "100% — your account is deleted."
+                : "Deleting your account…"}
+            </p>
+          </div>
+        ) : null}
+        {deleted ? null : (
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              disabled={deleting}
+              onClick={() => setDeleteOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="rounded-full"
+              disabled={deleting}
+              onClick={() => void deleteAccount()}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+
   if (variant === "customer") {
     return (
       <div className="flex flex-col gap-4">
         {left}
         {right}
+        {deleteDialog}
       </div>
     );
   }
@@ -549,6 +716,7 @@ export function AccountSettingsCards({
     <div className="grid gap-6 lg:grid-cols-2">
       {left}
       {right}
+      {deleteDialog}
     </div>
   );
 }

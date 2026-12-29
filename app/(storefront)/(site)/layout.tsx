@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   AuthDialog,
   CartSheet,
@@ -13,7 +14,9 @@ export default function SiteLayout({
 }) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-background">
-      <StorefrontNavbar />
+      <Suspense fallback={<div className="h-[10vh] min-h-14 max-h-20" />}>
+        <StorefrontNavbar />
+      </Suspense>
       <div className="flex flex-1 flex-col">{children}</div>
       <StorefrontFooter />
       <CartSheet />

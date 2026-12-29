@@ -34,11 +34,11 @@ export function ProductCard({ product, onAdd, className }: ProductCardProps) {
         <div className="absolute inset-0 bg-linear-to-t from-brand-black/55 via-transparent to-brand-black/35" />
 
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
-          <h3 className="line-clamp-2 max-w-[80%] font-heading text-sm font-extrabold tracking-wide text-white drop-shadow">
+          <h3 className="line-clamp-2 min-w-0 flex-1 font-heading text-xs font-extrabold tracking-wide text-white drop-shadow sm:text-sm">
             {product.name}
           </h3>
           {product.discountLabel ? (
-            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-brand-black">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-brand-black">
               {product.discountLabel}
             </span>
           ) : product.spicy ? (

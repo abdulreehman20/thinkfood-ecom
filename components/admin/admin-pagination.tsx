@@ -1,6 +1,12 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 type AdminPaginationProps = {
   page: number;
@@ -19,30 +25,38 @@ export function AdminPagination({
   if (total <= pageSize) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 pt-2">
+    <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-xs text-muted-foreground">
         Page {page} of {pageCount} · {total} rows
       </p>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
-          Previous
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page >= pageCount}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </Button>
-      </div>
+      <Pagination className="mx-0 w-auto justify-end">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#"
+              aria-disabled={page <= 1}
+              className={page <= 1 ? "pointer-events-none opacity-50" : ""}
+              onClick={(event) => {
+                event.preventDefault();
+                if (page > 1) onPageChange(page - 1);
+              }}
+            />
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationNext
+              href="#"
+              aria-disabled={page >= pageCount}
+              className={
+                page >= pageCount ? "pointer-events-none opacity-50" : ""
+              }
+              onClick={(event) => {
+                event.preventDefault();
+                if (page < pageCount) onPageChange(page + 1);
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </div>
   );
 }

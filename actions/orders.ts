@@ -36,7 +36,7 @@ import {
   updatePaymentStatus,
 } from "@/repositories/orders";
 import { getProductById } from "@/repositories/products";
-import { getTaxPercent } from "@/repositories/settings";
+import { getRestaurantOpen, getTaxPercent } from "@/repositories/settings";
 import {
   orderListQuerySchema,
   placeOrderSchema,
@@ -168,6 +168,12 @@ export async function placeOrderAction(
   try {
     const session = await requireUser();
     const user = session.user as AuthUser;
+
+    if (!(await getRestaurantOpen())) {
+      return fail(
+        "The restaurant is closed right now. Please try again when we reopen.",
+      );
+    }
 
     const parsed = placeOrderSchema.safeParse(raw);
     if (!parsed.success) return invalid(parsed.error);

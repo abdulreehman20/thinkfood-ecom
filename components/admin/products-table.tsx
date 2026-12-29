@@ -206,7 +206,7 @@ export function ProductsTable() {
         description="Manage your store catalog and product inventory."
         actions={
           <Link
-            href="/admin/product/new"
+            href="/admin/products/new"
             className={cn(
               buttonVariants({ size: "lg" }),
               "font-heading text-xs font-extrabold",
@@ -413,7 +413,7 @@ export function ProductsTable() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           render={
-                            <Link href={`/admin/product/${product.id}`} />
+                            <Link href={`/admin/products/${product.id}`} />
                           }
                         >
                           <PencilIcon />
@@ -461,7 +461,7 @@ export function ProductsTable() {
         >
           {view ? (
             <>
-              <div className="relative h-40 w-full overflow-hidden bg-muted">
+              <div className="relative h-56 w-full overflow-hidden bg-muted">
                 <ProductImage
                   src={view.imageUrl}
                   alt={formatDisplayName(view.name)}
@@ -504,18 +504,14 @@ export function ProductsTable() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Popular</dt>
-                    <dd>{view.isPopular ? "Yes" : "No"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Active</dt>
-                    <dd>{view.isActive ? "Yes" : "No"}</dd>
-                  </div>
-                  <div className="col-span-2">
                     <dt className="text-muted-foreground">Sizes</dt>
                     <dd>
                       {view.sizes.map(productSizeLabel).join(", ") || "—"}
                     </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Popular</dt>
+                    <dd>{view.isPopular ? "Yes" : "No"}</dd>
                   </div>
                 </dl>
               </div>

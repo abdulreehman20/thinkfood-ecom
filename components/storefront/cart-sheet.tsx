@@ -5,11 +5,9 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { ProductImage } from "@/components/product-image";
 import {
-  OrderLinePrice,
   OrderSavingsBoard,
   OrderSummaryTotals,
 } from "@/components/storefront/order-summary";
-import { useAuth } from "@/components/storefront/providers/auth-provider";
 import { useCart } from "@/components/storefront/providers/cart-provider";
 import { useFulfillment } from "@/components/storefront/providers/fulfillment-provider";
 import { Button } from "@/components/ui/button";
@@ -22,12 +20,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { productSizeLabel } from "@/constants/product-sizes";
+import { formatRs } from "@/lib/format-currency";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { getDeliveryEstimate } from "@/lib/utils/order-pricing";
 
 export function CartSheet() {
   const router = useRouter();
-  const { isAuthenticated, setOpen: setAuthOpen } = useAuth();
   const {
     items,
     itemCount,
@@ -62,11 +60,6 @@ export function CartSheet() {
       setDialogOpen(true);
       return;
     }
-    if (!isAuthenticated) {
-      setOpen(false);
-      setAuthOpen(true);
-      return;
-    }
     setOpen(false);
     router.push("/checkout");
   }
@@ -75,7 +68,7 @@ export function CartSheet() {
     <Sheet open={isOpen} onOpenChange={setOpen}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
+        className="flex w-full max-w-none flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:max-w-none sm:max-w-md data-[side=right]:sm:max-w-md"
         showCloseButton
       >
         <SheetHeader className="border-b border-border">
@@ -131,10 +124,9 @@ export function CartSheet() {
                           <p className="truncate font-heading text-sm font-bold">
                             {formatDisplayName(item.name)}
                           </p>
-                          <OrderLinePrice
-                            unitPrice={item.unitPrice}
-                            originalUnitPrice={item.originalUnitPrice}
-                          />
+                          <p className="mt-0.5 text-sm font-bold tabular-nums">
+                            {formatRs(item.unitPrice)}
+                          </p>
                           {item.size ? (
                             <p className="mt-0.5 text-xs font-medium">
                               Size: {productSizeLabel(item.size)}
@@ -184,11 +176,9 @@ export function CartSheet() {
                               <PlusIcon className="size-3.5" />
                             </Button>
                           </div>
-                          <OrderLinePrice
-                            unitPrice={item.unitPrice}
-                            originalUnitPrice={item.originalUnitPrice}
-                            quantity={item.quantity}
-                          />
+                          <span className="text-sm font-bold tabular-nums">
+                            {formatRs(item.unitPrice * item.quantity)}
+                          </span>
                         </div>
                       </div>
                     </li>

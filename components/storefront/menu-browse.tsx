@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon, SearchIcon, ShoppingBagIcon } from "lucide-react";
+import { ArrowRightIcon, ShoppingBagIcon } from "lucide-react";
 import * as React from "react";
 import { CatalogProductCard } from "@/components/storefront/catalog-product-card";
 import { CategoryBanner } from "@/components/storefront/category-banner";
@@ -66,13 +66,6 @@ export function MenuBrowse({
         product.categoryId === category.dbId &&
         matchesProductQuery(product, query),
     );
-  }
-
-  function scrollToMenuStart() {
-    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.setTimeout(() => {
-      document.querySelector<HTMLInputElement>("[data-menu-search]")?.focus();
-    }, 350);
   }
 
   function scrollToSection(id: string) {
@@ -180,21 +173,26 @@ export function MenuBrowse({
           chrome ? "top-0 py-2 sm:py-3" : "top-[10vh] py-3 sm:py-4",
         )}
       >
-        <div className="flex items-start gap-2 sm:items-center sm:gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-muted/60 px-2 py-2 sm:gap-4 sm:rounded-3xl sm:px-5 sm:py-4">
-            <CategoryTabs
-              tabs={navTabs}
-              value={activeTab}
-              onValueChange={scrollToSection}
-            />
-            <MenuSearch value={query} onChange={setQuery} />
-          </div>
-          {chrome ? (
+        <div className="flex min-w-0 flex-col gap-2 rounded-2xl bg-muted/60 px-2 py-2 sm:gap-4 sm:rounded-3xl sm:px-5 sm:py-4">
+          <CategoryTabs
+            tabs={navTabs}
+            value={activeTab}
+            onValueChange={scrollToSection}
+          />
+          <MenuSearch value={query} onChange={setQuery} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-12 pb-24 sm:gap-14 sm:pb-28">
+        <PopularItems
+          products={popularProducts}
+          onAdd={openProduct}
+          action={
             <Button
               type="button"
               variant="secondary"
               size="icon-lg"
-              className="relative mt-1 hidden rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:inline-flex"
+              className="relative hidden rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:inline-flex"
               aria-label={
                 cartCount > 0 ? `Open cart, ${cartCount} items` : "Open cart"
               }
@@ -207,12 +205,8 @@ export function MenuBrowse({
                 </span>
               ) : null}
             </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-12 pb-24 sm:gap-14 sm:pb-28">
-        <PopularItems products={popularProducts} onAdd={openProduct} />
+          }
+        />
 
         {categories.map((category) => {
           const categoryProducts = productsForCategory(category);
@@ -252,39 +246,27 @@ export function MenuBrowse({
       </div>
 
       {chrome ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 px-3 py-2 backdrop-blur sm:px-6">
-          <div className="mx-auto flex w-full max-w-7xl items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-lg"
-              className="rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:hidden"
-              aria-label="Search the menu"
-              onClick={scrollToMenuStart}
-            >
-              <SearchIcon className="size-4" />
-            </Button>
-            <button
-              type="button"
-              className="flex h-12 min-w-0 flex-1 items-center justify-between gap-3 rounded-full bg-brand-black px-4 text-white"
-              onClick={() => setCartOpen(true)}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-xs font-extrabold text-primary-foreground">
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-                <span className="font-heading text-sm font-extrabold">
-                  View Cart
-                </span>
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <button
+            type="button"
+            className="pointer-events-auto flex h-12 w-fit items-center justify-between gap-6 rounded-full bg-brand-black px-4 text-white"
+            onClick={() => setCartOpen(true)}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-xs font-extrabold text-primary-foreground">
+                {cartCount > 99 ? "99+" : cartCount}
               </span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="font-heading text-sm font-extrabold">
-                  {formatRs(cartTotal)}
-                </span>
-                <ArrowRightIcon className="size-4" />
+              <span className="font-heading text-sm font-extrabold">
+                View Cart
               </span>
-            </button>
-          </div>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="font-heading text-sm font-extrabold">
+                {formatRs(cartTotal)}
+              </span>
+              <ArrowRightIcon className="size-4" />
+            </span>
+          </button>
         </div>
       ) : null}
 

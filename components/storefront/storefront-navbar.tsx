@@ -11,8 +11,7 @@ import {
   UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/storefront/brand-logo";
 import { useAuth } from "@/components/storefront/providers/auth-provider";
 import { useCart } from "@/components/storefront/providers/cart-provider";
@@ -20,17 +19,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { mainNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -130,10 +124,15 @@ function UserAccountMenu({
   );
 }
 
+function isNavActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function StorefrontNavbar() {
+  const pathname = usePathname();
   const { itemCount, hydrated, setOpen: setCartOpen } = useCart();
   const { isAuthenticated, isPending, setOpen: setAuthOpen } = useAuth();
-  const [mobileOpen, setMobileOpen] = React.useState(false);
   const signedIn = !isPending && isAuthenticated;
 
   return (
@@ -142,7 +141,12 @@ export function StorefrontNavbar() {
       className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80"
     >
       <div className="mx-auto flex h-[10vh] min-h-14 max-h-20 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <BrandLogo />
+        <span className="md:hidden">
+          <BrandLogo size="sm" />
+        </span>
+        <span className="hidden md:inline-flex">
+          <BrandLogo />
+        </span>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
           {mainNav.map((item) => (
@@ -201,58 +205,45 @@ export function StorefrontNavbar() {
             </>
           )}
 
-          <Button
-            variant="secondary"
-            size="icon-lg"
-            className="rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:hidden"
-            aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
-          >
-            <MenuIcon className="size-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={cn(
+                buttonVariants({ variant: "secondary", size: "icon-lg" }),
+                "rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:hidden",
+              )}
+              aria-label="Open navigation"
+            >
+              <MenuIcon className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 min-w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="font-heading text-sm font-extrabold text-foreground">
+                  Navigation
+                </DropdownMenuLabel>
+                <p className="px-3 pb-2 text-xs text-muted-foreground">
+                  Jump to a ThinkFood page.
+                </p>
+                {mainNav.map((item) => {
+                  const active = isNavActive(pathname, item.href);
+                  return (
+                    <DropdownMenuItem
+                      key={item.href}
+                      render={<Link href={item.href} />}
+                      className={cn(
+                        "font-heading text-sm font-bold",
+                        active &&
+                          "bg-brand-black text-white focus:bg-brand-black focus:text-white focus:**:text-white",
+                      )}
+                    >
+                      {item.label}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
-
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-sm">
-          <SheetHeader>
-            <SheetTitle className="font-heading text-lg font-extrabold">
-              Menu
-            </SheetTitle>
-            <SheetDescription>Navigate ThinkFood</SheetDescription>
-          </SheetHeader>
-          <nav className="flex flex-col gap-1 px-4 pb-6" aria-label="Mobile">
-            {mainNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-2xl px-4 py-3 font-heading text-base font-bold tracking-wide hover:bg-muted"
-                onClick={() => setMobileOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
-            {signedIn ? (
-              <>
-                <Link
-                  href="/users"
-                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold tracking-wide hover:bg-muted"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Account
-                </Link>
-                <Link
-                  href="/history"
-                  className="rounded-2xl px-4 py-3 font-heading text-base font-bold tracking-wide hover:bg-muted"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Orders
-                </Link>
-              </>
-            ) : null}
-          </nav>
-        </SheetContent>
-      </Sheet>
     </header>
   );
 }

@@ -50,7 +50,7 @@ export function EditProductClient() {
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border bg-muted/40 px-6 text-center">
         <p className="font-heading text-lg font-extrabold">Product not found</p>
         <Link
-          href="/admin/product"
+          href="/admin/products"
           className={cn(
             buttonVariants({ size: "lg" }),
             "font-heading text-xs font-extrabold",

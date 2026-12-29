@@ -133,7 +133,7 @@ export function ProductDetailDialog({
                   {product.sizes.map((option) => (
                     <label
                       key={option}
-                      className="flex h-10 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                      className="flex h-8 cursor-pointer items-center rounded-full border border-border px-3 text-xs font-semibold has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
                     >
                       <input
                         type="radio"
@@ -226,7 +226,7 @@ export function ProductDetailDialog({
               <Button
                 type="button"
                 size="lg"
-                className="h-11 flex-1 font-heading text-sm font-extrabold sm:max-w-[16rem]"
+                className="h-12 flex-1 py-3 font-heading text-sm font-extrabold sm:h-11 sm:max-w-[16rem] sm:py-0"
                 onClick={handleAdd}
               >
                 {formatRs(total)} | Add to Cart →

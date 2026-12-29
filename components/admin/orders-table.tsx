@@ -398,22 +398,22 @@ export function OrdersTable({
         }}
       >
         <DialogContent
-          className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+          className="max-h-[90vh] overflow-x-hidden overflow-y-auto sm:max-w-lg"
           showCloseButton
         >
           {selected ? (
             <>
               <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold">
+                <DialogTitle className="font-heading text-base font-extrabold break-words sm:text-lg">
                   Order #{selected.orderNumber}
                 </DialogTitle>
-                <DialogDescription>
+                <DialogDescription className="text-xs break-words sm:text-sm">
                   {new Date(selected.placedAt).toLocaleString()} ·{" "}
                   {selected.paymentType}
                 </DialogDescription>
               </DialogHeader>
-              <div className="flex flex-col gap-4">
-                <div className="rounded-2xl border border-border bg-muted/40 p-3 text-sm">
+              <div className="flex min-w-0 flex-col gap-4">
+                <div className="rounded-2xl border border-border bg-muted/40 p-3 text-xs break-words sm:text-sm">
                   <p className="font-semibold">{selected.customerName}</p>
                   <p className="text-muted-foreground">
                     {selected.customerPhone}
@@ -431,7 +431,7 @@ export function OrdersTable({
                   ) : null}
                 </div>
                 {selected.deliveryInstructions ? (
-                  <div className="rounded-2xl border border-primary/40 bg-primary/10 p-3 text-sm">
+                  <div className="rounded-2xl border border-primary/40 bg-primary/10 p-3 text-xs sm:text-sm">
                     <p className="font-semibold">Customer instructions</p>
                     <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
                       {selected.deliveryInstructions}
@@ -442,9 +442,9 @@ export function OrdersTable({
                   {(selected.items ?? []).map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-center gap-3 rounded-2xl border border-border p-2"
+                      className="flex min-w-0 items-center gap-2 rounded-2xl border border-border p-2 sm:gap-3"
                     >
-                      <div className="relative size-12 overflow-hidden rounded-xl bg-muted">
+                      <div className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-muted sm:size-12">
                         <ProductImage
                           src={item.imageUrl}
                           alt={formatDisplayName(item.name)}
@@ -452,22 +452,22 @@ export function OrdersTable({
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
+                        <p className="truncate text-xs font-medium sm:text-sm">
                           {formatDisplayName(item.name)}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-[11px] text-muted-foreground sm:text-xs">
                           Qty {item.quantity}
                           {item.size
                             ? ` · Size: ${productSizeLabel(item.size)}`
                             : ""}
                         </p>
                         {item.specialInstructions ? (
-                          <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                          <p className="mt-0.5 text-[11px] break-words text-muted-foreground sm:text-xs">
                             Note: {item.specialInstructions}
                           </p>
                         ) : null}
                       </div>
-                      <p className="text-sm font-semibold">
+                      <p className="shrink-0 text-xs font-semibold sm:text-sm">
                         {formatPkr(item.lineTotal)}
                       </p>
                     </li>
@@ -478,7 +478,7 @@ export function OrdersTable({
                     <PaymentStatusBadge status={selected.paymentStatus} />
                     <OrderStatusBadge status={selected.status} />
                   </div>
-                  <p className="font-heading text-lg font-extrabold">
+                  <p className="font-heading text-base font-extrabold sm:text-lg">
                     {formatPkr(selected.total)}
                   </p>
                 </div>

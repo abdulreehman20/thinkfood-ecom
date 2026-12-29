@@ -27,7 +27,7 @@ import {
 } from "@/validations/product";
 
 function revalidateProducts() {
-  revalidatePath("/admin/product");
+  revalidatePath("/admin/products");
   revalidatePath("/admin/dashboard");
   revalidatePath("/");
   revalidatePath("/menu");

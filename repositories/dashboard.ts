@@ -63,7 +63,7 @@ export async function getDashboardHighlights() {
         discountPercent: true,
       },
       orderBy: { createdAt: "desc" },
-      take: 6,
+      take: 5,
     }),
     listTopDeliveryAreas(10),
     db.user.findMany({
@@ -77,8 +77,8 @@ export async function getDashboardHighlights() {
         },
         _count: { select: { orders: true } },
       },
-      orderBy: { createdAt: "desc" },
-      take: 6,
+      orderBy: [{ orders: { _count: "desc" } }, { createdAt: "desc" }],
+      take: 5,
     }),
   ]);
 

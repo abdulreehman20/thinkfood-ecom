@@ -7,12 +7,15 @@ export const mainNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Menu", href: "/menu" },
   { label: "About", href: "/about" },
+  { label: "FAQs", href: "/faqs" },
   { label: "Contact", href: "/contact" },
 ];
 
 export const footerWebsiteLinks: NavItem[] = [
-  ...mainNav,
-  // { label: "Reviews", href: "/reviews" },
+  { label: "Home", href: "/" },
+  { label: "Menu", href: "/menu" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export const footerLegalLinks: NavItem[] = [

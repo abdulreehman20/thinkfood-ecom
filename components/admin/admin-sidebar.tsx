@@ -40,8 +40,8 @@ const icons = {
 } as const;
 
 function isActive(pathname: string, href: string) {
-  if (href === "/admin/product") {
-    return pathname === href || pathname.startsWith("/admin/product/");
+  if (href === "/admin/products") {
+    return pathname === href || pathname.startsWith("/admin/products/");
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -85,7 +85,7 @@ export function AdminSidebar() {
                       render={<Link href={item.href} />}
                       isActive={active}
                       tooltip={item.label}
-                      className="text-white/80 hover:bg-white/10 hover:text-white data-active:bg-primary data-active:font-bold data-active:text-primary-foreground"
+                      className="text-white hover:bg-white/10 hover:text-white data-active:bg-primary data-active:font-bold data-active:text-primary-foreground max-md:data-active:bg-transparent max-md:data-active:text-primary"
                     >
                       <Icon />
                       <span>{item.label}</span>
@@ -104,7 +104,7 @@ export function AdminSidebar() {
             <SidebarMenuButton
               render={<Link href="/" />}
               tooltip="Back to Storefront"
-              className="text-white/80 hover:bg-white/10 hover:text-primary"
+              className="text-white hover:bg-white/10 hover:text-primary"
             >
               <ArrowLeftIcon />
               <span>Back to Storefront</span>
@@ -113,7 +113,7 @@ export function AdminSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Logout"
-              className="text-white/80 hover:bg-destructive/20 hover:text-white"
+              className="text-white hover:bg-destructive/20 hover:text-white"
               onClick={async () => {
                 await authClient.signOut();
                 router.push("/");

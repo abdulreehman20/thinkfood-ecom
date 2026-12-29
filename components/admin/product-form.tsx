@@ -206,7 +206,7 @@ function ProductFormFields({ mode, product }: ProductFormProps) {
       type: "success",
     });
     setPending(false);
-    router.push("/admin/product");
+    router.push("/admin/products");
     router.refresh();
   }
 
@@ -214,7 +214,7 @@ function ProductFormFields({ mode, product }: ProductFormProps) {
     <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
       <div className="flex items-start gap-3">
         <Link
-          href="/admin/product"
+          href="/admin/products"
           className={cn(
             buttonVariants({ variant: "ghost", size: "icon-lg" }),
             "rounded-full",

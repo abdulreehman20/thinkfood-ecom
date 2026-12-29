@@ -42,9 +42,9 @@ async function AdminLayoutShell({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<AdminSidebarFallback />}>
           <AdminSidebar />
         </Suspense>
-        <SidebarInset className="bg-muted/30">
+        <SidebarInset className="min-w-0 overflow-x-hidden bg-muted/30">
           <AdminHeader />
-          <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+          <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 sm:p-6 lg:p-8">
             {children}
           </div>
         </SidebarInset>

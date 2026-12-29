@@ -7,17 +7,22 @@ export type HeroSlide = {
 export const heroSlides: HeroSlide[] = [
   {
     id: "hero-1",
-    src: "/demo/foodsinn.webp",
-    alt: "ThinkFood grilled platter promo",
+    src: "/banner/1-benner.jpeg",
+    alt: "ThinkFood starters — crispy small plates",
   },
   {
     id: "hero-2",
-    src: "/demo/foodsinn (1).webp",
-    alt: "ThinkFood crispy specials banner",
+    src: "/banner/2-benner.jpeg",
+    alt: "ThinkFood fast food — crafted fresh daily",
   },
   {
     id: "hero-3",
-    src: "/demo/foodsinn (2).webp",
-    alt: "ThinkFood late-night street food banner",
+    src: "/banner/3-benner.jpeg",
+    alt: "ThinkFood steaks — prime flame-seared cuts",
+  },
+  {
+    id: "hero-4",
+    src: "/banner/4-banner.jpeg",
+    alt: "ThinkFood Chinese — wok-seared classics",
   },
 ];

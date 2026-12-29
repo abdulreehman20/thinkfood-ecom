@@ -163,8 +163,8 @@ model Product {
 model Order {
   id               String          @id @default(cuid())
   orderNumber      String          @unique
-  userId           String
-  user             User            @relation(fields: [userId], references: [id])
+  userId           String?
+  user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   customerName     String
   customerPhone    String
   customerEmail    String?
@@ -255,6 +255,7 @@ model DeliveryArea {
 model StoreSettings {
   id         String   @id @default("default")
   taxPercent Int      @default(15)
+  isOpen     Boolean  @default(true)
   updatedAt  DateTime @updatedAt
 }
 

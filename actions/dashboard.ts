@@ -10,16 +10,24 @@ import {
   listAdminNotifications,
 } from "@/repositories/dashboard";
 import { markNotificationRead } from "@/repositories/notifications";
+import { getRestaurantOpen } from "@/repositories/settings";
 
 export async function getDashboardAction() {
   try {
     const session = await requireAdmin();
-    const [kpis, todayOrders, highlights] = await Promise.all([
+    const [kpis, todayOrders, highlights, isOpen] = await Promise.all([
       getDashboardKpis(),
       getTodaysOrdersForDashboard(),
       getDashboardHighlights(),
+      getRestaurantOpen(),
     ]);
-    return ok({ kpis, todayOrders, highlights, adminId: session.user.id });
+    return ok({
+      kpis,
+      todayOrders,
+      highlights,
+      isOpen,
+      adminId: session.user.id,
+    });
   } catch (error) {
     console.error("[dashboard]", error);
     return failFrom(

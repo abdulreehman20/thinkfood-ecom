@@ -14,6 +14,19 @@ export async function getTaxPercent() {
   return settings.taxPercent;
 }
 
+export async function getRestaurantOpen() {
+  const settings = await getStoreSettings();
+  return settings.isOpen;
+}
+
+export async function upsertRestaurantOpen(isOpen: boolean) {
+  return db.storeSettings.upsert({
+    where: { id: "default" },
+    create: { id: "default", taxPercent: DEFAULT_TAX_PERCENT, isOpen },
+    update: { isOpen },
+  });
+}
+
 export async function upsertTaxPercent(taxPercent: number) {
   return db.storeSettings.upsert({
     where: { id: "default" },

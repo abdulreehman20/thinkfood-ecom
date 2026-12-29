@@ -23,6 +23,8 @@ import { siteAddress, siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 const BRANCH = "ThinkFood";
+const selectItemClass =
+  "data-highlighted:bg-brand-black data-highlighted:text-white data-[selected]:bg-brand-black data-[selected]:text-white data-highlighted:**:text-white data-[selected]:**:text-white focus:bg-brand-black focus:text-white not-data-[variant=destructive]:focus:**:text-white";
 
 function defaultAreaId(
   areas: { id: string; name: string }[],
@@ -143,7 +145,7 @@ export function FulfillmentDialog() {
                       <SelectItem
                         key={area.id}
                         value={area.id}
-                        className="data-highlighted:bg-brand-black data-highlighted:text-white data-selected:bg-brand-black data-selected:text-white"
+                        className={selectItemClass}
                       >
                         {area.name}
                       </SelectItem>
@@ -176,7 +178,9 @@ export function FulfillmentDialog() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={BRANCH}>{BRANCH}</SelectItem>
+                  <SelectItem value={BRANCH} className={selectItemClass}>
+                    {BRANCH}
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <div className="flex gap-3 rounded-2xl border border-border bg-muted/40 p-4">

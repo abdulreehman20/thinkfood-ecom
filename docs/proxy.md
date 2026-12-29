@@ -1,4 +1,13 @@
-<!-- Changes for Both Devices -->
+
+
+
+
+
+
+
+
+---
+
 1. Change the Dropdown text color from black to white / yellow in the order / pickup popup okay -- So in the delivery tab dropdown when first which location is selected just give this to black background and white text and then second when user hover any area so give this to black background and white text okay 
 2. Change the hero banners in this project and add something regarding to thinkgfood okay
 3. In my product page minimize the text and pedding of this size tags in the single product dialog box okay

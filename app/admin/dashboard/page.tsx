@@ -4,6 +4,7 @@ import { BanknoteIcon, PackageIcon, ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { getDashboardAction } from "@/actions/dashboard";
+import { updateRestaurantOpenAction } from "@/actions/settings";
 import {
   AdminKpiCard,
   type AdminOrderRow,
@@ -13,6 +14,8 @@ import {
 } from "@/components/admin";
 import { ProductImage } from "@/components/product-image";
 import { buttonVariants } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
@@ -51,6 +54,7 @@ export default function DashboardPage() {
     };
     todayOrders: { items: AdminOrderRow[] };
     highlights: Highlights;
+    isOpen: boolean;
   } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -67,6 +71,7 @@ export default function DashboardPage() {
         items: result.data.todayOrders.items as AdminOrderRow[],
       },
       highlights: result.data.highlights,
+      isOpen: result.data.isOpen,
     });
   }, []);
 
@@ -86,14 +91,49 @@ export default function DashboardPage() {
 
   if (!state) return <AdminPageSkeleton />;
 
-  const { kpis, todayOrders, highlights } = state;
+  const { kpis, todayOrders, highlights, isOpen } = state;
+
+  async function openRestaurant() {
+    const result = await updateRestaurantOpenAction({ isOpen: true });
+    toast.add({
+      title: result.ok ? "Restaurant opened" : "Could not open restaurant",
+      description: result.ok ? undefined : result.error,
+      type: result.ok ? "success" : "error",
+    });
+    if (result.ok) await load();
+  }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex min-w-0 flex-col gap-10">
       <AdminPageHeader
         title="Dashboard"
         description="Welcome back — view store analytics and recent orders."
       />
+      {isOpen ? null : (
+        <div className="flex flex-col gap-3 rounded-2xl border border-primary bg-primary/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-heading text-sm font-extrabold">
+              Restaurant is closed
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Customers can browse the menu, but they cannot place orders until
+              you open the restaurant.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold tracking-wide uppercase">
+              Open
+            </span>
+            <Switch
+              checked={false}
+              onCheckedChange={(checked) => {
+                if (checked) void openRestaurant();
+              }}
+              aria-label="Open restaurant"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AdminKpiCard
@@ -122,8 +162,8 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="grid w-full min-w-0 gap-6 lg:grid-cols-3">
+        <section className="w-full min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <h2 className="font-heading text-sm font-extrabold">
             Popular products
           </h2>
@@ -133,7 +173,7 @@ export default function DashboardPage() {
                 Mark products as popular to feature them here.
               </li>
             ) : (
-              highlights.popularProducts.slice(0, 6).map((product) => (
+              highlights.popularProducts.map((product) => (
                 <li key={product.id} className="flex items-center gap-3">
                   <div className="relative size-12 overflow-hidden rounded-xl bg-muted">
                     <ProductImage src={product.imageUrl} alt="" sizes="48px" />
@@ -152,7 +192,7 @@ export default function DashboardPage() {
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <h2 className="font-heading text-sm font-extrabold">
             Top delivery areas
           </h2>
@@ -180,7 +220,7 @@ export default function DashboardPage() {
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <h2 className="font-heading text-sm font-extrabold">
             Recent customers
           </h2>
@@ -198,7 +238,11 @@ export default function DashboardPage() {
                     orders
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {customer.address ?? "No address"}
+                    {customer.address
+                      ? customer.address.length > 22
+                        ? `${customer.address.slice(0, 22)}...`
+                        : customer.address
+                      : "No address"}
                   </p>
                 </li>
               ))

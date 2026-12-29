@@ -10,10 +10,15 @@ import {
   ok,
 } from "@/lib/action-result";
 import { auth, requireAdmin } from "@/lib/auth";
-import { getStoreSettings, upsertTaxPercent } from "@/repositories/settings";
+import {
+  getStoreSettings,
+  upsertRestaurantOpen,
+  upsertTaxPercent,
+} from "@/repositories/settings";
 import { countAdmins } from "@/repositories/users";
 import { changeEmailSchema, changePasswordSchema } from "@/validations/auth";
 import {
+  restaurantOpenSchema,
   revokeSessionSchema,
   taxPercentSchema,
   updateAdminNameSchema,
@@ -40,7 +45,30 @@ export async function getAdminSettingsAction() {
     },
     sessions,
     taxPercent: settings.taxPercent,
+    isOpen: settings.isOpen,
   });
+}
+
+export async function updateRestaurantOpenAction(
+  raw: unknown,
+): Promise<ActionResult<{ isOpen: boolean }>> {
+  try {
+    await requireAdmin();
+    const parsed = restaurantOpenSchema.safeParse(raw);
+    if (!parsed.success) return invalid(parsed.error);
+    const settings = await upsertRestaurantOpen(parsed.data.isOpen);
+    revalidatePath("/");
+    revalidatePath("/checkout");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/admin/settings");
+    return ok({ isOpen: settings.isOpen });
+  } catch (error) {
+    console.error("[settings] restaurantOpen", error);
+    return failFrom(
+      error,
+      "The restaurant status could not be saved. Please try again.",
+    );
+  }
 }
 
 export async function updateTaxPercentAction(

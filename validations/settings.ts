@@ -11,6 +11,10 @@ export const revokeSessionSchema = z.object({
   token: z.string().min(1),
 });
 
+export const restaurantOpenSchema = z.object({
+  isOpen: z.boolean("Restaurant status must be open or closed."),
+});
+
 export const taxPercentSchema = z.object({
   taxPercent: z.coerce
     .number("Tax must be a number.")

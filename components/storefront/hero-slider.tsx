@@ -68,15 +68,6 @@ export function HeroSlider({ className }: HeroSliderProps) {
                   className="object-cover"
                   sizes="(max-width: 768px) 92vw, 80vw"
                 />
-                <div className="absolute inset-0 bg-linear-to-t from-brand-black/70 via-brand-black/20 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 sm:p-6 md:p-8">
-                  <p className="font-heading text-sm font-extrabold tracking-[0.18em] text-primary sm:text-base">
-                    ThinkFood
-                  </p>
-                  <p className="max-w-md text-sm font-medium text-white/90 sm:text-base">
-                    Bold late-night Chinese street food.
-                  </p>
-                </div>
               </div>
             </CarouselItem>
           ))}

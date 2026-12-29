@@ -29,7 +29,7 @@ export function ScrollToTop({ className, threshold = 480 }: ScrollToTopProps) {
       type="button"
       size="icon-lg"
       className={cn(
-        "fixed right-4 bottom-4 z-40 rounded-full bg-brand-black text-primary shadow-lg hover:bg-brand-black/90 hover:text-primary sm:right-6 sm:bottom-6",
+        "fixed right-4 bottom-20 z-40 rounded-full bg-brand-black text-primary shadow-lg hover:bg-brand-black/90 hover:text-primary sm:right-6 sm:bottom-24",
         className,
       )}
       aria-label="Back to top"

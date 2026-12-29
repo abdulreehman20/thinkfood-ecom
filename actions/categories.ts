@@ -29,7 +29,7 @@ export async function createCategoryAction(
     const parsed = categoryInputSchema.safeParse(raw);
     if (!parsed.success) return invalid(parsed.error);
     const category = await createCategory(parsed.data);
-    revalidatePath("/admin/product");
+    revalidatePath("/admin/products");
     revalidatePath("/");
     revalidatePath("/menu");
     return ok({
@@ -52,7 +52,7 @@ export async function deleteCategoryAction(
   try {
     await requireAdmin();
     await deleteCategory(id);
-    revalidatePath("/admin/product");
+    revalidatePath("/admin/products");
     revalidatePath("/");
     revalidatePath("/menu");
     return ok({ id });

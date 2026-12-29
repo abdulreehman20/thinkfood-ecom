@@ -22,6 +22,7 @@ type FulfillmentContextValue = {
   choice: FulfillmentChoice | null;
   areas: PublicDeliveryArea[];
   taxPercent: number;
+  isOpen: boolean;
   ready: boolean;
   dialogOpen: boolean;
   setDialogOpen: (open: boolean) => void;
@@ -40,6 +41,7 @@ export function FulfillmentProvider({
   const [choice, setChoice] = React.useState<FulfillmentChoice | null>(null);
   const [areas, setAreas] = React.useState<PublicDeliveryArea[]>([]);
   const [taxPercent, setTaxPercent] = React.useState(DEFAULT_TAX_PERCENT);
+  const [isOpen, setIsOpen] = React.useState(true);
   const [ready, setReady] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);
 
@@ -62,6 +64,7 @@ export function FulfillmentProvider({
       if (!result.ok) return;
       setAreas(result.data.areas);
       setTaxPercent(result.data.taxPercent);
+      setIsOpen(result.data.isOpen);
       if (stored?.type === "DELIVERY" && stored.areaId) {
         const live = result.data.areas.find(
           (area) => area.id === stored.areaId,
@@ -112,6 +115,7 @@ export function FulfillmentProvider({
         choice,
         areas,
         taxPercent,
+        isOpen,
         ready,
         dialogOpen,
         setDialogOpen,

@@ -55,7 +55,7 @@ export function CheckoutForm() {
   const router = useRouter();
   const { user, isAuthenticated, setOpen: setAuthOpen } = useAuth();
   const { items, totals, clearCart, hydrated } = useCart();
-  const { choice, setDialogOpen } = useFulfillment();
+  const { choice, setDialogOpen, isOpen } = useFulfillment();
   const isPickup = choice?.type === "PICKUP";
   const [submitting, setSubmitting] = React.useState(false);
   const placedRef = React.useRef(false);
@@ -119,11 +119,11 @@ export function CheckoutForm() {
   async function handlePlaceOrder(event: React.FormEvent) {
     event.preventDefault();
 
-    if (!isAuthenticated) {
-      setAuthOpen(true);
+    if (!isOpen) {
       toast.add({
-        title: "Sign in required",
-        description: "Please sign in to place your order.",
+        title: "Restaurant is closed",
+        description:
+          "We are not taking orders right now. Please try again when we reopen.",
         type: "error",
       });
       return;
@@ -139,6 +139,11 @@ export function CheckoutForm() {
           "Fill in all required fields to continue.",
         type: "error",
       });
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setAuthOpen(true);
       return;
     }
 
@@ -209,7 +214,7 @@ export function CheckoutForm() {
                 Order Placed
               </DialogTitle>
               <DialogDescription className="max-w-sm text-sm leading-relaxed sm:text-base">
-                Your food will arrive in 30–45 minutes.
+                Your order will be ready in 30-45 minutes.
               </DialogDescription>
             </DialogHeader>
             <div className="mt-6 w-full rounded-2xl border border-border bg-muted/60 px-4 py-4">
