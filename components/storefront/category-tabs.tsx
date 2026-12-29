@@ -69,7 +69,7 @@ export function CategoryTabs({
           >
             <TabsList
               variant="default"
-              className="h-auto! min-h-12 w-max min-w-full justify-start gap-2.5 rounded-none bg-transparent p-0"
+              className="h-auto! min-h-9 w-max min-w-full justify-start gap-1.5 rounded-none bg-transparent p-0 sm:min-h-12 sm:gap-2.5"
             >
               {tabs.map((tab) => (
                 <TabsTrigger
@@ -77,7 +77,7 @@ export function CategoryTabs({
                   value={tab.id}
                   data-tab-id={tab.id}
                   className={cn(
-                    "h-11! shrink-0 rounded-full border px-5 py-2.5 font-heading text-xs font-bold tracking-wide transition-colors sm:h-12! sm:px-6 sm:text-sm",
+                    "h-8! shrink-0 rounded-full border px-3 py-1.5 font-heading text-[10px] font-bold tracking-wide transition-colors sm:h-12! sm:px-6 sm:py-2.5 sm:text-sm",
                     "border-brand-black bg-brand-black text-white",
                     "data-active:border-primary data-active:bg-primary data-active:text-primary-foreground",
                     "hover:text-white data-active:hover:text-primary-foreground",
@@ -93,7 +93,7 @@ export function CategoryTabs({
             type="button"
             variant="secondary"
             size="icon"
-            className="size-11 shrink-0 rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary"
+            className="size-8 shrink-0 rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary sm:size-11"
             aria-label="Scroll categories right"
             onClick={() => scrollByDir(1)}
           >

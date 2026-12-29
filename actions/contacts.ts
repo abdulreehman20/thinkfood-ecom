@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import {
   createContactMessage,
@@ -23,9 +29,7 @@ export async function submitContactAction(
   try {
     const parsed = contactMessageSchema.safeParse(raw);
     if (!parsed.success) {
-      return fail("Invalid contact form", {
-        form: parsed.error.issues.map((i) => i.message),
-      });
+      return invalid(parsed.error);
     }
     const message = await createContactMessage(parsed.data);
     await notifyAdmins({
@@ -39,14 +43,14 @@ export async function submitContactAction(
     return ok({ id: message.id });
   } catch (error) {
     console.error("[contacts] submit", error);
-    return fail(error instanceof Error ? error.message : "Submit failed");
+    return failFrom(error, "Your message could not be sent. Please try again.");
   }
 }
 
 export async function listContactsAction(raw?: unknown) {
   await requireAdmin();
   const parsed = contactListQuerySchema.safeParse(raw ?? {});
-  if (!parsed.success) return fail("Invalid query");
+  if (!parsed.success) return invalid(parsed.error);
   return ok(await listContactMessages(parsed.data));
 }
 
@@ -75,7 +79,10 @@ export async function markContactRepliedAction(
     return ok({ id });
   } catch (error) {
     console.error("[contacts] replied", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(
+      error,
+      "The message could not be marked as replied. Please try again.",
+    );
   }
 }
 
@@ -91,6 +98,9 @@ export async function deleteContactAction(
     return ok({ id });
   } catch (error) {
     console.error("[contacts] delete", error);
-    return fail(error instanceof Error ? error.message : "Delete failed");
+    return failFrom(
+      error,
+      "The message could not be deleted. Please try again.",
+    );
   }
 }

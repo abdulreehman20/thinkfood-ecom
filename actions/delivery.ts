@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import {
   createDeliveryArea,
@@ -29,7 +35,7 @@ function revalidateDelivery() {
 export async function listDeliveryAreasAction(raw: unknown) {
   await requireAdmin();
   const parsed = deliveryListQuerySchema.safeParse(raw ?? {});
-  if (!parsed.success) return fail("Invalid query");
+  if (!parsed.success) return invalid(parsed.error);
   return ok(await listDeliveryAreas(parsed.data));
 }
 
@@ -46,13 +52,16 @@ export async function createDeliveryAreaAction(
   try {
     await requireAdmin();
     const parsed = deliveryAreaInputSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid area");
+    if (!parsed.success) return invalid(parsed.error);
     const area = await createDeliveryArea(parsed.data);
     revalidateDelivery();
     return ok({ id: area.id });
   } catch (error) {
     console.error("[delivery] create", error);
-    return fail(error instanceof Error ? error.message : "Create failed");
+    return failFrom(
+      error,
+      "The delivery area could not be created. Please try again.",
+    );
   }
 }
 
@@ -62,7 +71,7 @@ export async function updateDeliveryAreaAction(
   try {
     await requireAdmin();
     const parsed = deliveryAreaUpdateSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid area");
+    if (!parsed.success) return invalid(parsed.error);
     const updated = await updateDeliveryArea(parsed.data.id, {
       name: parsed.data.name,
       fee: parsed.data.fee,
@@ -72,7 +81,10 @@ export async function updateDeliveryAreaAction(
     return ok({ id: updated.id });
   } catch (error) {
     console.error("[delivery] update", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(
+      error,
+      "The delivery area could not be updated. Please try again.",
+    );
   }
 }
 
@@ -88,6 +100,9 @@ export async function deleteDeliveryAreaAction(
     return ok({ id });
   } catch (error) {
     console.error("[delivery] delete", error);
-    return fail(error instanceof Error ? error.message : "Delete failed");
+    return failFrom(
+      error,
+      "The delivery area could not be deleted. Please try again.",
+    );
   }
 }

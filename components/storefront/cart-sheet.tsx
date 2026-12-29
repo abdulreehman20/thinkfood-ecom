@@ -21,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { productSizeLabel } from "@/constants/product-sizes";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { getDeliveryEstimate } from "@/lib/utils/order-pricing";
 
@@ -134,6 +135,11 @@ export function CartSheet() {
                             unitPrice={item.unitPrice}
                             originalUnitPrice={item.originalUnitPrice}
                           />
+                          {item.size ? (
+                            <p className="mt-0.5 text-xs font-medium">
+                              Size: {productSizeLabel(item.size)}
+                            </p>
+                          ) : null}
                           {item.instructions ? (
                             <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                               Note: {item.instructions}

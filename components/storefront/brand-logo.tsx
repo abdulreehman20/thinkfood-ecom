@@ -42,7 +42,8 @@ export function BrandLogo({
         width={64}
         height={64}
         className={cn("object-contain", sizeClass[size])}
-        priority
+        preload
+        fetchPriority="high"
       />
       <span
         className={cn(

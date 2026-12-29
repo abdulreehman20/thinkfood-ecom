@@ -27,6 +27,7 @@ const productSelect = {
   discountLabel: true,
   isActive: true,
   isPopular: true,
+  sizes: true,
   createdAt: true,
 } satisfies Prisma.ProductSelect;
 

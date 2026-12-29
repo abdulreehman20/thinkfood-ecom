@@ -5,7 +5,9 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  StarIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +17,7 @@ import {
   bulkDeleteProductsAction,
   deleteProductAction,
   listProductsAction,
+  updateProductAction,
 } from "@/actions/products";
 import {
   AdminPageHeader,
@@ -23,10 +26,12 @@ import {
 } from "@/components/admin";
 import { DeleteConfirmDialog } from "@/components/admin/delete-confirm-dialog";
 import { ProductImage } from "@/components/product-image";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -56,7 +61,9 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
+import { productSizeLabel } from "@/constants/product-sizes";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
@@ -72,6 +79,7 @@ type ProductRow = {
   discountLabel: string | null;
   isPopular: boolean;
   isActive: boolean;
+  sizes: string[];
   createdAt: string | Date;
   category: { id: string; name: string };
 };
@@ -95,8 +103,6 @@ export function ProductsTable() {
   const [view, setView] = React.useState<ProductRow | null>(null);
 
   const load = React.useCallback(async () => {
-    setLoading(true);
-    setError(null);
     const [productsResult, categoriesResult] = await Promise.all([
       listProductsAction({
         query: debouncedQuery,
@@ -112,6 +118,7 @@ export function ProductsTable() {
       setLoading(false);
       return;
     }
+    setError(null);
     setProducts(productsResult.data.items as ProductRow[]);
     setTotal(productsResult.data.total);
     if (categoriesResult.ok) {
@@ -123,6 +130,7 @@ export function ProductsTable() {
   React.useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(load);
 
   React.useEffect(() => {
     void debouncedQuery;
@@ -142,17 +150,49 @@ export function ProductsTable() {
         : await bulkDeleteProductsAction({ ids: deleteIds });
     if (!result.ok) {
       toast.add({
-        title: "Delete failed",
+        title: "Product not deleted",
         description: result.error,
         type: "error",
       });
       return;
     }
-    toast.add({ title: "Deleted", type: "success" });
+    toast.add({
+      title:
+        deleteIds.length === 1
+          ? "Product deleted"
+          : `${deleteIds.length} products deleted`,
+      type: "success",
+    });
     setDeleteIds(null);
     setSelected(new Set());
     router.refresh();
     await load();
+  }
+
+  async function togglePopular(product: ProductRow) {
+    const isPopular = !product.isPopular;
+    const setPopular = (value: boolean) =>
+      setProducts((current) =>
+        current.map((row) =>
+          row.id === product.id ? { ...row, isPopular: value } : row,
+        ),
+      );
+    setPopular(isPopular);
+    const result = await updateProductAction({ id: product.id, isPopular });
+    if (!result.ok) {
+      setPopular(product.isPopular);
+      toast.add({
+        title: "Popular tag not updated",
+        description: result.error,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({
+      title: isPopular ? "Marked as popular" : "Removed from popular",
+      description: formatDisplayName(product.name),
+      type: "success",
+    });
   }
 
   if (loading && products.length === 0 && !error) {
@@ -199,6 +239,13 @@ export function ProductsTable() {
             </Button>
           ) : null}
           <Select
+            items={[
+              { value: "all", label: "Filter by category" },
+              ...categories.map((item) => ({
+                value: item.id,
+                label: formatDisplayName(item.name),
+              })),
+            ]}
             value={category}
             onValueChange={(v) => setCategory(v ?? "all")}
           >
@@ -215,6 +262,11 @@ export function ProductsTable() {
             </SelectContent>
           </Select>
           <Select
+            items={{
+              all: "Filter by discount",
+              with: "With discount",
+              without: "No discount",
+            }}
             value={discount}
             onValueChange={(v) => setDiscount(v ?? "all")}
           >
@@ -261,6 +313,8 @@ export function ProductsTable() {
               <TableHead>Original</TableHead>
               <TableHead>Discount</TableHead>
               <TableHead>Sale</TableHead>
+              <TableHead>Popular</TableHead>
+              <TableHead>Size</TableHead>
               <TableHead>Created</TableHead>
               <TableHead className="w-12">
                 <span className="sr-only">Actions</span>
@@ -271,7 +325,7 @@ export function ProductsTable() {
             {products.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={12}
                   className="h-24 text-center text-muted-foreground"
                 >
                   No products yet.
@@ -313,9 +367,6 @@ export function ProductsTable() {
                     <p className="font-medium">
                       {formatDisplayName(product.name)}
                     </p>
-                    {product.isPopular ? (
-                      <p className="text-xs text-primary">Popular</p>
-                    ) : null}
                   </TableCell>
                   <TableCell>
                     {formatDisplayName(product.category.name)}
@@ -328,6 +379,18 @@ export function ProductsTable() {
                   </TableCell>
                   <TableCell className="font-semibold">
                     {formatPkr(product.salePrice)}
+                  </TableCell>
+                  <TableCell>
+                    {product.isPopular ? (
+                      <Badge className="border-transparent bg-primary text-primary-foreground">
+                        Popular
+                      </Badge>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {product.sizes.map(productSizeLabel).join(", ") || "—"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {new Date(product.createdAt).toLocaleDateString()}
@@ -343,7 +406,7 @@ export function ProductsTable() {
                       >
                         <MoreHorizontalIcon className="size-4" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      <DropdownMenuContent align="end" className="w-52">
                         <DropdownMenuItem onClick={() => setView(product)}>
                           <EyeIcon />
                           View product
@@ -355,6 +418,14 @@ export function ProductsTable() {
                         >
                           <PencilIcon />
                           Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => void togglePopular(product)}
+                        >
+                          <StarIcon />
+                          {product.isPopular
+                            ? "Remove from popular"
+                            : "Mark as popular"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
@@ -384,47 +455,70 @@ export function ProductsTable() {
         open={Boolean(view)}
         onOpenChange={(open) => !open && setView(null)}
       >
-        <DialogContent className="max-h-[96vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent
+          showCloseButton={false}
+          className="max-h-[90vh] gap-0 overflow-y-auto p-0 sm:max-w-md"
+        >
           {view ? (
             <>
-              <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold">
-                  {formatDisplayName(view.name)}
-                </DialogTitle>
-                <DialogDescription>
-                  {formatDisplayName(view.category.name)}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="relative min-h-[28rem] w-full overflow-hidden rounded-2xl bg-muted sm:min-h-[36rem]">
+              <div className="relative h-40 w-full overflow-hidden bg-muted">
                 <ProductImage
                   src={view.imageUrl}
                   alt={formatDisplayName(view.name)}
-                  fit="contain"
-                  sizes="768px"
-                  className="p-3"
+                  sizes="(max-width: 640px) 100vw, 448px"
                 />
+                <DialogClose
+                  render={
+                    <Button
+                      variant="secondary"
+                      size="icon-sm"
+                      className="absolute top-3 right-3 rounded-full"
+                      aria-label="Close"
+                    />
+                  }
+                >
+                  <XIcon />
+                </DialogClose>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {view.description}
-              </p>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">Price</dt>
-                  <dd className="font-semibold">{formatPkr(view.price)}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Sale</dt>
-                  <dd className="font-semibold">{formatPkr(view.salePrice)}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Popular</dt>
-                  <dd>{view.isPopular ? "Yes" : "No"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Active</dt>
-                  <dd>{view.isActive ? "Yes" : "No"}</dd>
-                </div>
-              </dl>
+              <div className="flex flex-col gap-4 p-6">
+                <DialogHeader>
+                  <DialogTitle className="font-heading font-extrabold">
+                    {formatDisplayName(view.name)}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {formatDisplayName(view.category.name)}
+                  </DialogDescription>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  {view.description}
+                </p>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-muted-foreground">Price</dt>
+                    <dd className="font-semibold">{formatPkr(view.price)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Sale</dt>
+                    <dd className="font-semibold">
+                      {formatPkr(view.salePrice)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Popular</dt>
+                    <dd>{view.isPopular ? "Yes" : "No"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Active</dt>
+                    <dd>{view.isActive ? "Yes" : "No"}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-muted-foreground">Sizes</dt>
+                    <dd>
+                      {view.sizes.map(productSizeLabel).join(", ") || "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             </>
           ) : null}
         </DialogContent>
@@ -446,9 +540,7 @@ export function ProductsTable() {
             ? "Delete selected"
             : "Delete product"
         }
-        onConfirm={() => {
-          void confirmDelete();
-        }}
+        onConfirm={confirmDelete}
       />
     </div>
   );

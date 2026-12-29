@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { siteConfig } from "@/config/site";
+import { siteAddress, siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 type ContactSectionProps = {
@@ -79,7 +79,11 @@ export function ContactSection({ className }: ContactSectionProps) {
     if (!values.name.trim()) next.name = "Name is required.";
     if (!values.email.trim()) next.email = "Email is required.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      next.email = "Enter a valid email.";
+      next.email = "Enter a valid email address, like name@example.com.";
+    }
+    if (!values.message.trim()) next.message = "Message is required.";
+    else if (values.message.trim().length < 5) {
+      next.message = "Message must be at least 5 characters.";
     }
     if (!values.phone.trim()) next.phone = "Phone is required.";
     else if (values.phone.replace(/\D/g, "").length < 10) {
@@ -140,8 +144,7 @@ export function ContactSection({ className }: ContactSectionProps) {
             icon={<MapPinIcon className="size-4" />}
             title="Visit Us"
           >
-            <p>{siteConfig.address}</p>
-            <p>{siteConfig.city}</p>
+            <p>{siteAddress()}</p>
           </ContactDetail>
 
           <ContactDetail

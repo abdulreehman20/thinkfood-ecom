@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { PRODUCT_SIZE_LABEL, PRODUCT_SIZES } from "@/constants/product-sizes";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
 import { computeSalePrice, formatPkr } from "@/lib/utils/money";
@@ -43,6 +44,7 @@ type ProductFormProps = {
     imageUrl: string;
     imageKey?: string | null;
     isPopular?: boolean;
+    sizes?: string[];
   };
 };
 
@@ -55,9 +57,19 @@ type FormState = {
   discountLabel: string;
   image: string;
   isPopular: boolean;
+  sizes: string[];
 };
 
-export function ProductForm({ mode, product }: ProductFormProps) {
+/**
+ * Cache Components keeps visited routes mounted, so the previous product would
+ * still be in the fields. bfcacheId changes on every push, giving a clean form.
+ */
+export function ProductForm(props: ProductFormProps) {
+  const { bfcacheId } = useRouter();
+  return <ProductFormFields key={bfcacheId} {...props} />;
+}
+
+function ProductFormFields({ mode, product }: ProductFormProps) {
   const router = useRouter();
   const [categories, setCategories] = React.useState<
     { id: string; name: string }[]
@@ -71,6 +83,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     discountLabel: product?.discountLabel ?? "",
     image: product?.imageUrl ?? "",
     isPopular: product?.isPopular ?? false,
+    sizes: product?.sizes ?? [],
   });
   const [imageUrl, setImageUrl] = React.useState("");
   const [categoryQuery, setCategoryQuery] = React.useState("");
@@ -126,7 +139,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     const result = await createCategoryAction({ name });
     if (!result.ok) {
       toast.add({
-        title: "Category failed",
+        title: "Category not created",
         description: result.error,
         type: "error",
       });
@@ -151,7 +164,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       if (!uploaded.ok) {
         setPending(false);
         toast.add({
-          title: "Upload failed",
+          title: "Image not uploaded",
           description: uploaded.error,
           type: "error",
         });
@@ -170,6 +183,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       imageUrl,
       imageKey,
       isPopular: form.isPopular,
+      sizes: form.sizes,
     };
 
     const result =
@@ -180,7 +194,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     if (!result.ok) {
       setPending(false);
       toast.add({
-        title: "Save failed",
+        title: mode === "edit" ? "Product not saved" : "Product not created",
         description: result.error,
         type: "error",
       });
@@ -228,6 +242,18 @@ export function ProductForm({ mode, product }: ProductFormProps) {
               Basic Information
             </h2>
             <div className="mt-4 flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="name">Product Name</Label>
+                <Input
+                  id="name"
+                  value={form.name}
+                  onChange={(event) => setField("name", event.target.value)}
+                  placeholder="e.g. Crispy Zinger Burger"
+                  className="h-10 rounded-2xl bg-background"
+                  required
+                />
+              </div>
+
               <div className="flex flex-col gap-2">
                 <Label htmlFor="category">Category</Label>
                 <div className="relative">
@@ -290,18 +316,6 @@ export function ProductForm({ mode, product }: ProductFormProps) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="name">Product Name</Label>
-                <Input
-                  id="name"
-                  value={form.name}
-                  onChange={(event) => setField("name", event.target.value)}
-                  placeholder="e.g. Crispy Zinger Burger"
-                  className="h-10 rounded-2xl bg-background"
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
                 <Label htmlFor="description">Description</Label>
                 <Textarea
                   id="description"
@@ -313,6 +327,57 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                   className="min-h-28 rounded-2xl bg-background"
                 />
               </div>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-medium">
+                  Sizes{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {PRODUCT_SIZES.map((size) => (
+                    <label
+                      key={size}
+                      htmlFor={`product-size-${size}`}
+                      className="flex h-10 cursor-pointer items-center gap-2 rounded-2xl border border-border bg-background px-3 text-sm has-data-checked:border-primary has-data-checked:bg-primary/10"
+                    >
+                      <Checkbox
+                        id={`product-size-${size}`}
+                        checked={form.sizes.includes(size)}
+                        onCheckedChange={(checked) =>
+                          setField(
+                            "sizes",
+                            PRODUCT_SIZES.filter((item) =>
+                              item === size
+                                ? checked
+                                : form.sizes.includes(item),
+                            ),
+                          )
+                        }
+                      />
+                      {PRODUCT_SIZE_LABEL[size]}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Customers must pick a size when at least one is selected.
+                </p>
+              </fieldset>
+
+              <label
+                htmlFor="product-is-popular"
+                className="flex w-fit items-center gap-2 text-sm"
+              >
+                <Checkbox
+                  id="product-is-popular"
+                  checked={form.isPopular}
+                  onCheckedChange={(checked) =>
+                    setField("isPopular", Boolean(checked))
+                  }
+                />
+                Mark as popular
+              </label>
             </div>
           </section>
 
@@ -376,19 +441,6 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                   </span>
                 </p>
               </div>
-              <label
-                htmlFor="product-is-popular"
-                className="flex items-center gap-2 text-sm"
-              >
-                <Checkbox
-                  id="product-is-popular"
-                  checked={form.isPopular}
-                  onCheckedChange={(checked) =>
-                    setField("isPopular", Boolean(checked))
-                  }
-                />
-                Popular item
-              </label>
             </div>
           </section>
         </div>

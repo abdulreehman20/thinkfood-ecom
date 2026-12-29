@@ -32,7 +32,8 @@ export function MenuImageGallery({ className }: MenuImageGalleryProps) {
             height={1697}
             className="h-auto w-full"
             sizes="(max-width: 768px) 100vw, 768px"
-            priority={image.src === menuImages[0].src}
+            preload={image.src === menuImages[0].src}
+            fetchPriority={image.src === menuImages[0].src ? "high" : undefined}
           />
         </div>
       ))}

@@ -22,6 +22,7 @@ import {
   type AppPaymentType,
   PAYMENT_STATUS_LABEL,
 } from "@/constants/payment-status";
+import { productSizeLabel } from "@/constants/product-sizes";
 import { formatRs } from "@/lib/format-currency";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ type OrderDetailProps = {
     customerPhone: string;
     shippingAddress: string;
     landmark: string | null;
+    deliveryInstructions: string | null;
     paymentType: string;
     paymentStatus: string;
     subtotal: number;
@@ -56,6 +58,7 @@ type OrderDetailProps = {
       quantity: number;
       unitPrice: number;
       lineTotal: number;
+      size: string | null;
       specialInstructions: string | null;
     }>;
     statusEvents: Array<{
@@ -246,10 +249,15 @@ export function OrderDetail({ order }: OrderDetailProps) {
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Qty: {item.quantity} · {formatRs(item.unitPrice)}
-                      {item.specialInstructions
-                        ? ` · ${item.specialInstructions}`
+                      {item.size
+                        ? ` · Size: ${productSizeLabel(item.size)}`
                         : ""}
                     </p>
+                    {item.specialInstructions ? (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Note: {item.specialInstructions}
+                      </p>
+                    ) : null}
                   </div>
                   <p className="shrink-0 text-sm font-semibold">
                     {formatRs(item.lineTotal)}
@@ -304,6 +312,14 @@ export function OrderDetail({ order }: OrderDetailProps) {
                 <p className="text-muted-foreground">{order.landmark}</p>
               ) : null}
               <p className="text-muted-foreground">{order.customerPhone}</p>
+              {order.deliveryInstructions ? (
+                <p className="mt-1 whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    Instructions:
+                  </span>{" "}
+                  {order.deliveryInstructions}
+                </p>
+              ) : null}
             </div>
           </OrderCard>
 

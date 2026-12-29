@@ -6,6 +6,7 @@ import {
   PackageIcon,
   TruckIcon,
 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { getTodayOrderMetricsAction, listOrdersAction } from "@/actions/orders";
 import {
@@ -18,9 +19,12 @@ import {
 } from "@/components/admin";
 import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { formatPkr } from "@/lib/utils/money";
 
-export default function OrdersPage() {
+function OrdersPageContent() {
+  const router = useRouter();
+  const linkedOrder = useSearchParams().get("order") ?? "";
   const [metrics, setMetrics] = React.useState({
     todayOrderCount: 0,
     todayEarnings: 0,
@@ -32,7 +36,7 @@ export default function OrdersPage() {
   const [page, setPage] = React.useState(1);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [query, setQuery] = React.useState("");
+  const [query, setQuery] = React.useState(linkedOrder);
   const [status, setStatus] = React.useState("all");
   const [date, setDate] = React.useState("all");
   const debouncedQuery = useDebouncedValue(query, ADMIN_SEARCH_DEBOUNCE_MS);
@@ -66,6 +70,15 @@ export default function OrdersPage() {
   React.useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(load);
+
+  // A notification can link here while the page is already open.
+  React.useEffect(() => {
+    if (!linkedOrder) return;
+    setQuery(linkedOrder);
+    setStatus("all");
+    setDate("all");
+  }, [linkedOrder]);
 
   React.useEffect(() => {
     void debouncedQuery;
@@ -129,8 +142,12 @@ export default function OrdersPage() {
         onStatusChange={setStatus}
         onDateChange={setDate}
         rowOffset={(page - 1) * ADMIN_PAGE_SIZE}
-        onOrderUpdated={() => {
-          void load();
+        onOrderUpdated={load}
+        openOrderNumber={linkedOrder}
+        onOrderClose={() => {
+          if (!linkedOrder) return;
+          setQuery("");
+          router.replace("/admin/orders", { scroll: false });
         }}
       />
 
@@ -141,5 +158,13 @@ export default function OrdersPage() {
         onPageChange={setPage}
       />
     </div>
+  );
+}
+
+export default function OrdersPage() {
+  return (
+    <React.Suspense fallback={<AdminPageSkeleton />}>
+      <OrdersPageContent />
+    </React.Suspense>
   );
 }

@@ -3,7 +3,13 @@
 import { hashPassword } from "better-auth/crypto";
 import { headers } from "next/headers";
 import { ROLES } from "@/constants/roles";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { auth, getSession, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
@@ -64,9 +70,7 @@ export async function bootstrapAdminAction(input?: {
 
     const parsed = bootstrapAdminSchema.safeParse({ email, password, name });
     if (!parsed.success) {
-      return fail("Invalid bootstrap credentials", {
-        form: parsed.error.issues.map((i) => i.message),
-      });
+      return invalid(parsed.error);
     }
 
     const existing = await findUserByEmail(parsed.data.email);
@@ -106,7 +110,10 @@ export async function bootstrapAdminAction(input?: {
     return ok({ userId });
   } catch (error) {
     console.error("[auth] bootstrapAdminAction", error);
-    return fail(error instanceof Error ? error.message : "Bootstrap failed");
+    return failFrom(
+      error,
+      "The admin account could not be created. Please try again.",
+    );
   }
 }
 
@@ -122,7 +129,7 @@ export async function signOutAction(): Promise<ActionResult<{ done: true }>> {
     return ok({ done: true });
   } catch (error) {
     console.error("[auth] signOutAction", error);
-    return fail("Sign out failed");
+    return fail("Could not sign out. Try again.");
   }
 }
 
@@ -138,7 +145,8 @@ export async function ensurePhoneAvailableAction(
   phoneNumber: string,
 ): Promise<ActionResult<{ phoneNumber: string }>> {
   const normalized = normalizePhone(phoneNumber);
-  if (!isValidPhone(normalized)) return fail("Invalid phone number");
+  if (!isValidPhone(normalized))
+    return fail("Enter a valid phone number, like 03001234567.");
   if (await phoneTaken(normalized)) {
     return fail("This phone number is already registered");
   }
@@ -152,9 +160,10 @@ export async function updatePhoneAction(
   try {
     const session = await requireUser();
     const parsed = updatePhoneSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid phone number");
+    if (!parsed.success) return invalid(parsed.error);
     const phoneNumber = normalizePhone(parsed.data.phoneNumber);
-    if (!isValidPhone(phoneNumber)) return fail("Invalid phone number");
+    if (!isValidPhone(phoneNumber))
+      return fail("Enter a valid phone number, like 03001234567.");
     if (await phoneTaken(phoneNumber, session.user.id)) {
       return fail("This phone number is already registered");
     }
@@ -165,6 +174,9 @@ export async function updatePhoneAction(
     return ok({ phoneNumber });
   } catch (error) {
     console.error("[auth] updatePhoneAction", error);
-    return fail(error instanceof Error ? error.message : "Phone update failed");
+    return failFrom(
+      error,
+      "Your phone number could not be updated. Please try again.",
+    );
   }
 }

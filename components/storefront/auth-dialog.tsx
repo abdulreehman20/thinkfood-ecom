@@ -17,11 +17,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { accountNav } from "@/config/navigation";
-import { authClient } from "@/lib/auth-client";
+import { authClient, requestPasswordReset } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-messages";
 import { normalizePhone } from "@/lib/phone";
 import { signUpSchema } from "@/validations/auth";
 
-type Mode = "signin" | "signup";
+type Mode = "signin" | "signup" | "forgot";
 
 function GoogleGlyph() {
   return (
@@ -69,6 +70,18 @@ export function AuthDialog() {
     setPendingPhone("");
   }
 
+  React.useEffect(() => {
+    if (isOpen) return;
+    setEmail("");
+    setPassword("");
+    setName("");
+    setPhone("");
+    setOtp("");
+    setAwaitingOtp(false);
+    setPendingPhone("");
+    setMode("signin");
+  }, [isOpen]);
+
   async function finishVerifiedSignup() {
     if (pendingPhone) {
       const attached = await updatePhoneAction({ phoneNumber: pendingPhone });
@@ -88,7 +101,14 @@ export function AuthDialog() {
       email: email.trim(),
       otp: otp.trim(),
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      throw new Error(
+        authErrorMessage(
+          error,
+          "That code is incorrect. Check it and try again.",
+        ),
+      );
+    }
     await finishVerifiedSignup();
   }
 
@@ -104,7 +124,11 @@ export function AuthDialog() {
         password,
       });
     }
-    if (result.error) throw new Error(result.error.message);
+    if (result.error) {
+      throw new Error(
+        authErrorMessage(result.error, "Incorrect email, phone, or password."),
+      );
+    }
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -113,6 +137,33 @@ export function AuthDialog() {
     try {
       if (awaitingOtp) {
         await verifyOtp();
+        return;
+      }
+      if (mode === "forgot") {
+        const nextEmail = email.trim();
+        if (!nextEmail) throw new Error("Enter the email for your account.");
+        const { error } = await requestPasswordReset({
+          email: nextEmail,
+          redirectTo: "/reset-password",
+        });
+        if (
+          error &&
+          !/not found|no user|doesn't exist/i.test(error.message ?? "")
+        ) {
+          throw new Error(
+            authErrorMessage(
+              error,
+              "We could not send a reset link. Try again.",
+            ),
+          );
+        }
+        toast.add({
+          title: "Check your email",
+          description:
+            "If an account exists for that address, we sent a reset link.",
+          type: "success",
+        });
+        setMode("signin");
         return;
       }
       if (mode === "signup") {
@@ -136,7 +187,11 @@ export function AuthDialog() {
           password: parsed.data.password,
           name: parsed.data.name,
         });
-        if (error) throw new Error(error.message);
+        if (error) {
+          throw new Error(
+            authErrorMessage(error, "We could not create your account."),
+          );
+        }
         setPendingPhone(parsed.data.phoneNumber);
         setAwaitingOtp(true);
         toast.add({
@@ -164,20 +219,32 @@ export function AuthDialog() {
             });
             return;
           }
-          throw new Error(error.message);
+          throw new Error(
+            authErrorMessage(error, "Incorrect email, phone, or password."),
+          );
         }
       } else if (phone.trim()) {
         await signInWithPhone(phone);
       } else {
-        throw new Error("Enter your email or phone");
+        throw new Error("Enter your email or phone number to sign in.");
       }
       refresh();
       resetFields();
       setOpen(false);
     } catch (error) {
       toast.add({
-        title: "Auth failed",
-        description: error instanceof Error ? error.message : "Try again",
+        title:
+          mode === "forgot"
+            ? "Reset link not sent"
+            : mode === "signup"
+              ? "Could not create account"
+              : awaitingOtp
+                ? "Could not verify email"
+                : "Could not sign in",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please check your details and try again.",
         type: "error",
       });
     } finally {
@@ -197,7 +264,10 @@ export function AuthDialog() {
       open={isOpen}
       onOpenChange={(open) => {
         setOpen(open);
-        if (!open) resetFields();
+        if (!open) {
+          resetFields();
+          setMode("signin");
+        }
       }}
     >
       <DialogContent className="sm:max-w-md" showCloseButton>
@@ -207,7 +277,9 @@ export function AuthDialog() {
               ? "You are signed in"
               : mode === "signup"
                 ? "Sign Up"
-                : "Sign In"}
+                : mode === "forgot"
+                  ? "Forgot password"
+                  : "Sign In"}
           </DialogTitle>
           {isAuthenticated ? (
             <DialogDescription>{`Signed in as ${user?.email}`}</DialogDescription>
@@ -215,7 +287,9 @@ export function AuthDialog() {
             <DialogDescription className="sr-only">
               {mode === "signup"
                 ? "Create an account with name, email, phone, and password."
-                : "Sign in with email or phone and password, or continue with Google."}
+                : mode === "forgot"
+                  ? "Enter your email and we will send a reset link."
+                  : "Sign in with email or phone and password, or continue with Google."}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -262,7 +336,12 @@ export function AuthDialog() {
                         });
                       toast.add({
                         title: error ? "Could not resend" : "Code sent",
-                        description: error?.message,
+                        description: error
+                          ? authErrorMessage(
+                              error,
+                              "We could not send a new code. Try again.",
+                            )
+                          : undefined,
                         type: error ? "error" : "success",
                       });
                     })();
@@ -271,6 +350,20 @@ export function AuthDialog() {
                   Resend
                 </Button>
               </>
+            ) : mode === "forgot" ? (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="auth-email">Email</Label>
+                <Input
+                  id="auth-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  autoComplete="email"
+                  className="h-11"
+                  required
+                />
+              </div>
             ) : (
               <>
                 {mode === "signup" ? (
@@ -328,6 +421,15 @@ export function AuthDialog() {
                     required
                     minLength={8}
                   />
+                  {mode === "signin" ? (
+                    <button
+                      type="button"
+                      className="self-end text-sm font-medium text-foreground underline underline-offset-2"
+                      onClick={() => setMode("forgot")}
+                    >
+                      Forgot password?
+                    </button>
+                  ) : null}
                 </div>
               </>
             )}
@@ -340,9 +442,22 @@ export function AuthDialog() {
                 ? "Verify"
                 : mode === "signup"
                   ? "Create Account"
-                  : "Sign In"}
+                  : mode === "forgot"
+                    ? "Send reset link"
+                    : "Sign In"}
             </Button>
-            {awaitingOtp ? null : (
+            {mode === "forgot" ? (
+              <p className="text-center text-sm text-muted-foreground">
+                Remember your password?{" "}
+                <button
+                  type="button"
+                  className="font-medium text-foreground underline underline-offset-2"
+                  onClick={() => setMode("signin")}
+                >
+                  Sign In
+                </button>
+              </p>
+            ) : awaitingOtp ? null : (
               <>
                 <div className="flex items-center gap-3">
                   <span className="h-px flex-1 bg-border" />

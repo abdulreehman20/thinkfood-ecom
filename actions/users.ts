@@ -1,6 +1,6 @@
 "use server";
 
-import { fail, ok } from "@/lib/action-result";
+import { fail, invalid, ok } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import { getCustomerById, listCustomers } from "@/repositories/users";
 import { userListQuerySchema } from "@/validations/user";
@@ -8,7 +8,7 @@ import { userListQuerySchema } from "@/validations/user";
 export async function listCustomersAction(raw: unknown) {
   await requireAdmin();
   const parsed = userListQuerySchema.safeParse(raw ?? {});
-  if (!parsed.success) return fail("Invalid query");
+  if (!parsed.success) return invalid(parsed.error);
   return ok(await listCustomers(parsed.data));
 }
 

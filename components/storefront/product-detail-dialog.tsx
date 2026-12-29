@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { productSizeLabel } from "@/constants/product-sizes";
 import type { MenuProduct } from "@/lib/catalog/types";
 import { formatRs } from "@/lib/format-currency";
 
@@ -33,11 +34,15 @@ export function ProductDetailDialog({
   const { addItem } = useCart();
   const [quantity, setQuantity] = React.useState(1);
   const [instructions, setInstructions] = React.useState("");
+  const [size, setSize] = React.useState<string>();
+  const [sizeMissing, setSizeMissing] = React.useState(false);
 
   React.useEffect(() => {
     if (open) {
       setQuantity(1);
       setInstructions("");
+      setSize(undefined);
+      setSizeMissing(false);
     }
   }, [open]);
 
@@ -50,9 +55,14 @@ export function ProductDetailDialog({
 
   function handleAdd() {
     if (!product) return;
+    if (product.sizes.length > 0 && !size) {
+      setSizeMissing(true);
+      return;
+    }
     addItem({
       product,
       quantity,
+      size,
       instructions,
     });
     onOpenChange(false);
@@ -62,20 +72,18 @@ export function ProductDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[min(96vh,64rem)] w-[min(98vw,80rem)] gap-0 overflow-hidden p-0 sm:max-w-6xl md:max-w-7xl"
+        className="max-h-[92svh] gap-0 overflow-hidden p-0 sm:max-w-md md:max-w-4xl"
       >
         <div className="grid max-h-[inherit] overflow-y-auto md:grid-cols-2 md:overflow-hidden">
-          <div className="relative min-h-[18rem] bg-muted md:min-h-[42rem]">
+          <div className="relative aspect-[4/3] bg-muted md:aspect-auto md:min-h-[28rem]">
             <ProductImage
               src={product.image}
               alt={product.name}
-              fit="contain"
-              sizes="(max-width: 768px) 100vw, 55vw"
-              className="p-3"
+              sizes="(max-width: 768px) 100vw, 448px"
             />
           </div>
 
-          <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 p-5 sm:p-6 md:max-h-[92svh] md:overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <DialogTitle className="font-heading text-xl font-extrabold tracking-wide">
@@ -89,6 +97,11 @@ export function ProductDetailDialog({
                     <p className="text-sm text-muted-foreground line-through">
                       {formatRs(originalPrice)}
                     </p>
+                  ) : null}
+                  {product.discountLabel ? (
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-brand-black">
+                      {product.discountLabel}
+                    </span>
                   ) : null}
                 </div>
               </div>
@@ -106,11 +119,54 @@ export function ProductDetailDialog({
               </DialogClose>
             </div>
 
+            {product.sizes.length > 0 ? (
+              <fieldset
+                aria-describedby={sizeMissing ? "size-error" : undefined}
+              >
+                <legend className="text-sm font-semibold">
+                  Select size{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (required)
+                  </span>
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {product.sizes.map((option) => (
+                    <label
+                      key={option}
+                      className="flex h-10 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                    >
+                      <input
+                        type="radio"
+                        name="product-size"
+                        value={option}
+                        checked={size === option}
+                        onChange={() => {
+                          setSize(option);
+                          setSizeMissing(false);
+                        }}
+                        className="sr-only"
+                      />
+                      {productSizeLabel(option)}
+                    </label>
+                  ))}
+                </div>
+                {sizeMissing ? (
+                  <p
+                    id="size-error"
+                    role="alert"
+                    className="mt-2 text-sm text-destructive"
+                  >
+                    Select a size to add this item to your cart.
+                  </p>
+                ) : null}
+              </fieldset>
+            ) : null}
+
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
               {product.description}
             </DialogDescription>
 
-            <div className="mt-8 flex flex-col gap-2">
+            <div className="mt-2 flex flex-col gap-2">
               <Label htmlFor="special-instructions" className="font-semibold">
                 Special Instructions
               </Label>

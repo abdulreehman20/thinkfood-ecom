@@ -61,7 +61,10 @@ export function HeroSlider({ className }: HeroSliderProps) {
                   src={slide.src}
                   alt={slide.alt}
                   fill
-                  priority={slide.id === heroSlides[0].id}
+                  preload={slide.id === heroSlides[0].id}
+                  fetchPriority={
+                    slide.id === heroSlides[0].id ? "high" : undefined
+                  }
                   className="object-cover"
                   sizes="(max-width: 768px) 92vw, 80vw"
                 />

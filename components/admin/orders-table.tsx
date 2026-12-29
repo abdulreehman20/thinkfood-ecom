@@ -47,6 +47,7 @@ import {
   PAYMENT_STATUS_LABEL,
   PAYMENT_STATUSES,
 } from "@/constants/payment-status";
+import { productSizeLabel } from "@/constants/product-sizes";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { formatPkr } from "@/lib/utils/money";
 
@@ -56,6 +57,8 @@ export type AdminOrderRow = {
   customerName: string;
   customerPhone: string;
   shippingAddress: string;
+  landmark: string | null;
+  deliveryInstructions: string | null;
   placedAt: string | Date;
   paymentType: string;
   paymentStatus: string;
@@ -67,6 +70,8 @@ export type AdminOrderRow = {
     imageUrl: string;
     quantity: number;
     lineTotal: number;
+    size: string | null;
+    specialInstructions: string | null;
   }>;
   _count?: { items: number };
 };
@@ -83,8 +88,11 @@ type OrdersTableProps = {
   onQueryChange?: (query: string) => void;
   onStatusChange?: (status: string) => void;
   onDateChange?: (date: string) => void;
-  onOrderUpdated?: () => void;
+  onOrderUpdated?: () => void | Promise<void>;
   rowOffset?: number;
+  /** Order to open on arrival, e.g. from a notification link. */
+  openOrderNumber?: string;
+  onOrderClose?: () => void;
 };
 
 export function OrdersTable({
@@ -101,46 +109,75 @@ export function OrdersTable({
   onDateChange,
   onOrderUpdated,
   rowOffset = 0,
+  openOrderNumber,
+  onOrderClose,
 }: OrdersTableProps) {
-  const [selected, setSelected] = React.useState<AdminOrderRow | null>(null);
+  const [opened, setOpened] = React.useState<AdminOrderRow | null>(null);
   const [savingId, setSavingId] = React.useState<string | null>(null);
+  // Show the new status at once; it reverts by itself if the update fails.
+  const [rows, patchRow] = React.useOptimistic(
+    orders,
+    (current, patch: Pick<AdminOrderRow, "id"> & Partial<AdminOrderRow>) =>
+      current.map((row) => (row.id === patch.id ? { ...row, ...patch } : row)),
+  );
+  // Read the open order from the live rows so the dialog never goes stale.
+  const selected =
+    rows.find((row) =>
+      opened ? row.id === opened.id : row.orderNumber === openOrderNumber,
+    ) ?? opened;
 
-  async function patchStatus(order: AdminOrderRow, next: AppOrderStatus) {
-    setSavingId(order.id);
-    const result = await updateOrderStatusAction({
-      orderId: order.id,
-      status: next,
-    });
-    setSavingId(null);
-    if (!result.ok) {
-      toast.add({
-        title: "Status update failed",
-        description: result.error,
-        type: "error",
+  function patchStatus(order: AdminOrderRow, next: AppOrderStatus) {
+    if (next === order.status) return;
+    React.startTransition(async () => {
+      patchRow({ id: order.id, status: next });
+      setSavingId(order.id);
+      const result = await updateOrderStatusAction({
+        orderId: order.id,
+        status: next,
       });
-      return;
-    }
-    onOrderUpdated?.();
-    toast.add({ title: "Order status updated", type: "success" });
+      if (result.ok) await onOrderUpdated?.();
+      setSavingId(null);
+      toast.add(
+        result.ok
+          ? {
+              title: "Order status updated",
+              description: `#${order.orderNumber} is now ${ORDER_STATUS_LABEL[next]}.`,
+              type: "success",
+            }
+          : {
+              title: "Order status not updated",
+              description: result.error,
+              type: "error",
+            },
+      );
+    });
   }
 
-  async function patchPayment(order: AdminOrderRow, next: AppPaymentStatus) {
-    setSavingId(order.id);
-    const result = await updatePaymentStatusAction({
-      orderId: order.id,
-      paymentStatus: next,
-    });
-    setSavingId(null);
-    if (!result.ok) {
-      toast.add({
-        title: "Payment update failed",
-        description: result.error,
-        type: "error",
+  function patchPayment(order: AdminOrderRow, next: AppPaymentStatus) {
+    if (next === order.paymentStatus) return;
+    React.startTransition(async () => {
+      patchRow({ id: order.id, paymentStatus: next });
+      setSavingId(order.id);
+      const result = await updatePaymentStatusAction({
+        orderId: order.id,
+        paymentStatus: next,
       });
-      return;
-    }
-    onOrderUpdated?.();
-    toast.add({ title: "Payment status updated", type: "success" });
+      if (result.ok) await onOrderUpdated?.();
+      setSavingId(null);
+      toast.add(
+        result.ok
+          ? {
+              title: "Payment status updated",
+              description: `#${order.orderNumber} is now ${PAYMENT_STATUS_LABEL[next]}.`,
+              type: "success",
+            }
+          : {
+              title: "Payment status not updated",
+              description: result.error,
+              type: "error",
+            },
+      );
+    });
   }
 
   return (
@@ -172,6 +209,7 @@ export function OrdersTable({
           />
           <div className="flex flex-wrap gap-2">
             <Select
+              items={{ all: "Filter by status", ...ORDER_STATUS_LABEL }}
               value={status}
               onValueChange={(value) => onStatusChange?.(value ?? "all")}
             >
@@ -188,6 +226,12 @@ export function OrdersTable({
               </SelectContent>
             </Select>
             <Select
+              items={{
+                all: "Filter by dates",
+                today: "Today",
+                week: "This week",
+                month: "This month",
+              }}
               value={date}
               onValueChange={(value) => onDateChange?.(value ?? "all")}
             >
@@ -225,7 +269,7 @@ export function OrdersTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {orders.length === 0 ? (
+            {rows.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={11}
@@ -235,7 +279,7 @@ export function OrdersTable({
                 </TableCell>
               </TableRow>
             ) : (
-              orders.map((order, index) => {
+              rows.map((order, index) => {
                 const itemCount =
                   order._count?.items ??
                   order.items?.reduce((s, i) => s + i.quantity, 0) ??
@@ -272,7 +316,7 @@ export function OrdersTable({
                         disabled={disabled}
                         onValueChange={(value) => {
                           if (value) {
-                            void patchPayment(order, value as AppPaymentStatus);
+                            patchPayment(order, value as AppPaymentStatus);
                           }
                         }}
                       >
@@ -301,7 +345,7 @@ export function OrdersTable({
                         disabled={disabled}
                         onValueChange={(value) => {
                           if (value) {
-                            void patchStatus(order, value as AppOrderStatus);
+                            patchStatus(order, value as AppOrderStatus);
                           }
                         }}
                       >
@@ -332,7 +376,7 @@ export function OrdersTable({
                         variant="outline"
                         size="sm"
                         className="rounded-full font-heading text-[10px] font-bold"
-                        onClick={() => setSelected(order)}
+                        onClick={() => setOpened(order)}
                       >
                         View Order
                       </Button>
@@ -348,7 +392,9 @@ export function OrdersTable({
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
-          if (!open) setSelected(null);
+          if (open) return;
+          setOpened(null);
+          onOrderClose?.();
         }}
       >
         <DialogContent
@@ -375,7 +421,23 @@ export function OrdersTable({
                   <p className="mt-2 text-muted-foreground">
                     {selected.shippingAddress}
                   </p>
+                  {selected.landmark ? (
+                    <p className="mt-1 text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        Landmark:
+                      </span>{" "}
+                      {selected.landmark}
+                    </p>
+                  ) : null}
                 </div>
+                {selected.deliveryInstructions ? (
+                  <div className="rounded-2xl border border-primary/40 bg-primary/10 p-3 text-sm">
+                    <p className="font-semibold">Customer instructions</p>
+                    <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
+                      {selected.deliveryInstructions}
+                    </p>
+                  </div>
+                ) : null}
                 <ul className="flex flex-col gap-2">
                   {(selected.items ?? []).map((item) => (
                     <li
@@ -395,7 +457,15 @@ export function OrdersTable({
                         </p>
                         <p className="text-xs text-muted-foreground">
                           Qty {item.quantity}
+                          {item.size
+                            ? ` · Size: ${productSizeLabel(item.size)}`
+                            : ""}
                         </p>
+                        {item.specialInstructions ? (
+                          <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                            Note: {item.specialInstructions}
+                          </p>
+                        ) : null}
                       </div>
                       <p className="text-sm font-semibold">
                         {formatPkr(item.lineTotal)}

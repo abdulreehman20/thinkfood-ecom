@@ -37,7 +37,11 @@ export function ProductCard({ product, onAdd, className }: ProductCardProps) {
           <h3 className="line-clamp-2 max-w-[80%] font-heading text-sm font-extrabold tracking-wide text-white drop-shadow">
             {product.name}
           </h3>
-          {product.spicy ? (
+          {product.discountLabel ? (
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-brand-black">
+              {product.discountLabel}
+            </span>
+          ) : product.spicy ? (
             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/90 text-destructive">
               <FlameIcon className="size-3" aria-hidden />
               <span className="sr-only">Spicy</span>

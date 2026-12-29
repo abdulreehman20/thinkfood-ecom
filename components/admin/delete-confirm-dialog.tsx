@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2Icon } from "lucide-react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,7 +18,9 @@ type DeleteConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel?: string;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
+  /** Optional preview of the thing being deleted. */
+  children?: React.ReactNode;
 };
 
 export function DeleteConfirmDialog({
@@ -27,9 +30,17 @@ export function DeleteConfirmDialog({
   description,
   confirmLabel = "Delete",
   onConfirm,
+  children,
 }: DeleteConfirmDialogProps) {
+  const [pending, startDelete] = React.useTransition();
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!pending) onOpenChange(next);
+      }}
+    >
       <DialogContent className="sm:max-w-md" showCloseButton>
         <DialogHeader>
           <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -40,11 +51,13 @@ export function DeleteConfirmDialog({
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <DialogFooter className="gap-2 sm:gap-2">
           <Button
             type="button"
             variant="outline"
             className="rounded-full"
+            disabled={pending}
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -53,12 +66,15 @@ export function DeleteConfirmDialog({
             type="button"
             variant="destructive"
             className="rounded-full"
-            onClick={() => {
-              onConfirm();
-              onOpenChange(false);
-            }}
+            disabled={pending}
+            onClick={() =>
+              startDelete(async () => {
+                await onConfirm();
+                onOpenChange(false);
+              })
+            }
           >
-            {confirmLabel}
+            {pending ? "Deleting…" : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

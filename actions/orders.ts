@@ -2,16 +2,24 @@
 
 import type { OrderStatus, PaymentStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { siteConfig } from "@/config/site";
+import { siteAddress } from "@/config/site";
 import {
   type AppOrderStatus,
   canTransitionOrderStatus,
+  ORDER_STATUS_LABEL,
 } from "@/constants/order-status";
 import {
   type AppPaymentStatus,
   canTransitionPaymentStatus,
+  PAYMENT_STATUS_LABEL,
 } from "@/constants/payment-status";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { type AuthUser, requireAdmin, requireUser } from "@/lib/auth";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { computeOrderTotals } from "@/lib/utils/order-pricing";
@@ -46,7 +54,7 @@ function revalidateOrders() {
 export async function listOrdersAction(raw: unknown) {
   await requireAdmin();
   const parsed = orderListQuerySchema.safeParse(raw ?? {});
-  if (!parsed.success) return fail("Invalid query");
+  if (!parsed.success) return invalid(parsed.error);
   const status =
     parsed.data.status === "all" ? "all" : (parsed.data.status as OrderStatus);
   const data = await listOrders({
@@ -86,7 +94,7 @@ export async function updateOrderStatusAction(
   try {
     await requireAdmin();
     const parsed = updateOrderStatusSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid status update");
+    if (!parsed.success) return invalid(parsed.error);
 
     const order = await getOrderById(parsed.data.orderId);
     if (!order) return fail("Order not found");
@@ -98,7 +106,7 @@ export async function updateOrderStatusAction(
       )
     ) {
       return fail(
-        `Cannot change status from ${order.status} to ${parsed.data.status}`,
+        `An order that is ${ORDER_STATUS_LABEL[order.status as AppOrderStatus]} cannot be changed to ${ORDER_STATUS_LABEL[parsed.data.status]}.`,
       );
     }
 
@@ -110,7 +118,10 @@ export async function updateOrderStatusAction(
     return ok({ id: updated.id });
   } catch (error) {
     console.error("[orders] updateStatus", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(
+      error,
+      "The order status could not be updated. Please try again.",
+    );
   }
 }
 
@@ -120,7 +131,7 @@ export async function updatePaymentStatusAction(
   try {
     await requireAdmin();
     const parsed = updatePaymentStatusSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid payment update");
+    if (!parsed.success) return invalid(parsed.error);
 
     const order = await getOrderById(parsed.data.orderId);
     if (!order) return fail("Order not found");
@@ -132,7 +143,7 @@ export async function updatePaymentStatusAction(
       )
     ) {
       return fail(
-        `Cannot change payment from ${order.paymentStatus} to ${parsed.data.paymentStatus}`,
+        `A payment that is ${PAYMENT_STATUS_LABEL[order.paymentStatus as AppPaymentStatus]} cannot be changed to ${PAYMENT_STATUS_LABEL[parsed.data.paymentStatus]}.`,
       );
     }
 
@@ -144,7 +155,10 @@ export async function updatePaymentStatusAction(
     return ok({ id: updated.id });
   } catch (error) {
     console.error("[orders] updatePayment", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(
+      error,
+      "The payment status could not be updated. Please try again.",
+    );
   }
 }
 
@@ -156,17 +170,17 @@ export async function placeOrderAction(
     const user = session.user as AuthUser;
 
     const parsed = placeOrderSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid order");
+    if (!parsed.success) return invalid(parsed.error);
 
     const email = parsed.data.customerEmail?.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return fail("Invalid email address");
+      return fail("Enter a valid email address, like name@example.com.");
     }
 
     if (parsed.data.fulfillmentType === "DELIVERY") {
-      if (!parsed.data.deliveryAreaId) return fail("Select a delivery area");
+      if (!parsed.data.deliveryAreaId) return fail("Select a delivery area.");
       if (!parsed.data.landmark?.trim())
-        return fail("Nearest landmark is required");
+        return fail("Nearest landmark is required for delivery.");
     }
 
     const lineItems = [];
@@ -175,7 +189,17 @@ export async function placeOrderAction(
     for (const item of parsed.data.items) {
       const product = await getProductById(item.productId);
       if (!product || !product.isActive) {
-        return fail(`Product unavailable: ${item.productId}`);
+        return fail(
+          product
+            ? `${formatDisplayName(product.name)} is no longer available. Remove it from your cart to continue.`
+            : "An item in your cart is no longer available. Remove it to continue.",
+        );
+      }
+      const needsSize = product.sizes.length > 0;
+      if (needsSize && !(item.size && product.sizes.includes(item.size))) {
+        return fail(
+          `Choose an available size for ${formatDisplayName(product.name)}.`,
+        );
       }
       const hasDiscount =
         typeof product.discountPercent === "number" &&
@@ -195,6 +219,7 @@ export async function placeOrderAction(
         unitPrice,
         quantity: item.quantity,
         lineTotal,
+        size: needsSize ? item.size : null,
         specialInstructions: item.specialInstructions,
       });
     }
@@ -207,14 +232,15 @@ export async function placeOrderAction(
 
     if (parsed.data.fulfillmentType === "DELIVERY") {
       const areaId = parsed.data.deliveryAreaId;
-      if (!areaId) return fail("Select a delivery area");
+      if (!areaId) return fail("Select a delivery area.");
       const area = await getDeliveryAreaById(areaId);
-      if (!area) return fail("Delivery area is unavailable");
+      if (!area)
+        return fail("We no longer deliver to that area. Choose another one.");
       deliveryFee = area.fee;
       deliveryAreaId = area.id;
       deliveryAreaName = area.name;
     } else {
-      shippingAddress = `${siteConfig.address}, ${siteConfig.city}`;
+      shippingAddress = siteAddress();
     }
 
     const totals = computeOrderTotals(
@@ -256,13 +282,13 @@ export async function placeOrderAction(
       type: "order",
       title: "New order",
       body: `Order #${order.orderNumber} from ${parsed.data.customerName} needs attention.`,
-      href: "/admin/orders",
+      href: `/admin/orders?order=${encodeURIComponent(order.orderNumber)}`,
     });
 
     revalidateOrders();
     return ok({ orderId: order.id, orderNumber: order.orderNumber });
   } catch (error) {
     console.error("[orders] placeOrder", error);
-    return fail(error instanceof Error ? error.message : "Place order failed");
+    return failFrom(error, "Your order could not be placed. Please try again.");
   }
 }

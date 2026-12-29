@@ -1,6 +1,6 @@
 import { ExternalLinkIcon, MapPinIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
+import { siteAddress, siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 type StorefrontMapProps = {
@@ -28,7 +28,7 @@ export function StorefrontMap({ className }: StorefrontMapProps) {
             Our Location
           </h2>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            {siteConfig.address}, {siteConfig.city}
+            {siteAddress()}
           </p>
         </div>
 

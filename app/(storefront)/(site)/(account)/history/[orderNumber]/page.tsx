@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { StorefrontLiveRefresh } from "@/components/storefront/live-refresh";
 import { OrderDetail } from "@/components/storefront/order-detail";
 import { OrderDetailSkeleton } from "@/components/storefront/storefront-skeletons";
 import { requireUserOrRedirect } from "@/lib/auth";
@@ -23,8 +24,11 @@ export default function OrderHistoryDetailPage({
   params: Promise<{ orderNumber: string }>;
 }) {
   return (
-    <Suspense fallback={<OrderDetailSkeleton />}>
-      <HistoryOrderDetail params={params} />
-    </Suspense>
+    <>
+      <StorefrontLiveRefresh />
+      <Suspense fallback={<OrderDetailSkeleton />}>
+        <HistoryOrderDetail params={params} />
+      </Suspense>
+    </>
   );
 }

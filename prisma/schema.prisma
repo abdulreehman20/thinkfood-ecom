@@ -149,6 +149,7 @@ model Product {
   salePrice       Int
   isActive        Boolean     @default(true)
   isPopular       Boolean     @default(false)
+  sizes           String[]    @default([])
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   orderItems      OrderItem[]
@@ -217,6 +218,7 @@ model OrderItem {
   unitPrice           Int
   quantity            Int
   lineTotal           Int
+  size                String?
   specialInstructions String?
 
   @@index([orderId])

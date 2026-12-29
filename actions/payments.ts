@@ -1,6 +1,6 @@
 "use server";
 
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { type ActionResult, fail, failFrom, ok } from "@/lib/action-result";
 import { type AuthUser, requireUser } from "@/lib/auth";
 import { createCheckoutSession } from "@/lib/stripe";
 import { getOrderById } from "@/repositories/orders";
@@ -20,7 +20,7 @@ export async function startCheckoutAction(
     if (!order) return fail("Order not found");
     if (order.userId !== user.id && user.role !== "ADMIN") {
       console.error("[payments] ownership denied", user.id, orderId);
-      return fail("Forbidden");
+      return fail("You do not have permission to pay for this order.");
     }
     if (order.paymentType !== "ONLINE") {
       return fail("Order is not an online payment order");
@@ -42,6 +42,9 @@ export async function startCheckoutAction(
     return ok({ checkoutUrl: result.checkoutUrl });
   } catch (error) {
     console.error("[payments] startCheckout", error);
-    return fail(error instanceof Error ? error.message : "Checkout failed");
+    return failFrom(
+      error,
+      "Online checkout could not be started. Please try again.",
+    );
   }
 }

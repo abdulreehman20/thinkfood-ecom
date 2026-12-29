@@ -1,8 +1,15 @@
 import { z } from "zod";
 
 export const deliveryAreaInputSchema = z.object({
-  name: z.string().min(1).max(80),
-  fee: z.coerce.number().int().min(0).max(100000),
+  name: z
+    .string()
+    .min(1, "Area name is required.")
+    .max(80, "Area name must be 80 characters or fewer."),
+  fee: z.coerce
+    .number("Delivery fee must be a number.")
+    .int("Delivery fee must be a whole number of rupees.")
+    .min(0, "Delivery fee cannot be negative.")
+    .max(100000, "Delivery fee cannot be more than Rs. 100,000."),
 });
 
 export const deliveryListQuerySchema = z.object({
@@ -12,5 +19,9 @@ export const deliveryListQuerySchema = z.object({
 });
 
 export const taxPercentSchema = z.object({
-  taxPercent: z.coerce.number().int().min(0).max(100),
+  taxPercent: z.coerce
+    .number("Tax must be a number.")
+    .int("Tax must be a whole number.")
+    .min(0, "Tax cannot be negative.")
+    .max(100, "Tax cannot be more than 100%."),
 });

@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import {
   createCategory,
@@ -21,7 +27,7 @@ export async function createCategoryAction(
   try {
     await requireAdmin();
     const parsed = categoryInputSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid category");
+    if (!parsed.success) return invalid(parsed.error);
     const category = await createCategory(parsed.data);
     revalidatePath("/admin/product");
     revalidatePath("/");
@@ -33,7 +39,10 @@ export async function createCategoryAction(
     });
   } catch (error) {
     console.error("[categories] create", error);
-    return fail(error instanceof Error ? error.message : "Create failed");
+    return failFrom(
+      error,
+      "The category could not be created. Please try again.",
+    );
   }
 }
 
@@ -54,6 +63,9 @@ export async function deleteCategoryAction(
       );
     }
     console.error("[categories] delete", error);
-    return fail(error instanceof Error ? error.message : "Delete failed");
+    return failFrom(
+      error,
+      "The category could not be deleted. Please try again.",
+    );
   }
 }

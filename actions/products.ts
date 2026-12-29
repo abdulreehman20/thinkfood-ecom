@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { deleteStoredImage, uploadProductImage } from "@/lib/storage";
@@ -37,14 +43,17 @@ export async function uploadProductImageAction(formData: FormData) {
     return ok(await uploadProductImage(file));
   } catch (error) {
     console.error("[products] upload", error);
-    return fail(error instanceof Error ? error.message : "Upload failed");
+    return failFrom(
+      error,
+      "The image could not be uploaded. Please try again.",
+    );
   }
 }
 
 export async function listProductsAction(raw: unknown) {
   await requireAdmin();
   const parsed = productListQuerySchema.safeParse(raw ?? {});
-  if (!parsed.success) return fail("Invalid query");
+  if (!parsed.success) return invalid(parsed.error);
   const data = await listProducts(parsed.data);
   return ok(data);
 }
@@ -67,16 +76,17 @@ export async function createProductAction(
     await requireAdmin();
     const parsed = productInputSchema.safeParse(raw);
     if (!parsed.success) {
-      return fail("Invalid product", {
-        form: parsed.error.issues.map((i) => i.message),
-      });
+      return invalid(parsed.error);
     }
     const product = await createProduct(parsed.data);
     revalidateProducts();
     return ok({ id: product.id });
   } catch (error) {
     console.error("[products] create", error);
-    return fail(error instanceof Error ? error.message : "Create failed");
+    return failFrom(
+      error,
+      "The product could not be created. Please try again.",
+    );
   }
 }
 
@@ -86,7 +96,7 @@ export async function updateProductAction(
   try {
     await requireAdmin();
     const parsed = productUpdateSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid product update");
+    if (!parsed.success) return invalid(parsed.error);
 
     const existing = await getProductById(parsed.data.id);
     if (!existing) return fail("Product not found");
@@ -97,7 +107,7 @@ export async function updateProductAction(
     }
 
     const updated = await updateProduct(id, rest);
-    if (!updated) return fail("Update failed");
+    if (!updated) return fail("Product was not saved. Try again.");
     if (rest.imageUrl && rest.imageUrl !== existing.imageUrl) {
       await db.orderItem.updateMany({
         where: { productId: id },
@@ -108,7 +118,10 @@ export async function updateProductAction(
     return ok({ id: updated.id });
   } catch (error) {
     console.error("[products] update", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(
+      error,
+      "The product could not be updated. Please try again.",
+    );
   }
 }
 
@@ -125,7 +138,10 @@ export async function deleteProductAction(
     return ok({ id });
   } catch (error) {
     console.error("[products] delete", error);
-    return fail(error instanceof Error ? error.message : "Delete failed");
+    return failFrom(
+      error,
+      "The product could not be deleted. Please try again.",
+    );
   }
 }
 
@@ -135,7 +151,7 @@ export async function bulkDeleteProductsAction(
   try {
     await requireAdmin();
     const parsed = bulkIdsSchema.safeParse(raw);
-    if (!parsed.success) return fail("Select at least one product");
+    if (!parsed.success) return invalid(parsed.error);
 
     const products = await Promise.all(
       parsed.data.ids.map((id) => getProductById(id)),
@@ -148,6 +164,9 @@ export async function bulkDeleteProductsAction(
     return ok({ count: result.count });
   } catch (error) {
     console.error("[products] bulkDelete", error);
-    return fail(error instanceof Error ? error.message : "Bulk delete failed");
+    return failFrom(
+      error,
+      "The selected products could not be deleted. Please try again.",
+    );
   }
 }

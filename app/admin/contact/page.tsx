@@ -1,6 +1,13 @@
 "use client";
 
-import { MoreHorizontalIcon } from "lucide-react";
+import {
+  CheckIcon,
+  EyeIcon,
+  MailIcon,
+  MoreHorizontalIcon,
+  PhoneIcon,
+  Trash2Icon,
+} from "lucide-react";
 import * as React from "react";
 import {
   deleteContactAction,
@@ -14,11 +21,12 @@ import {
   DeleteConfirmDialog,
 } from "@/components/admin";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -40,6 +48,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { cn } from "@/lib/utils";
 
 type ContactRow = {
@@ -52,6 +61,20 @@ type ContactRow = {
   createdAt: string | Date;
 };
 
+function StatusBadge({ isReplied }: { isReplied: boolean }) {
+  return (
+    <Badge
+      className={
+        isReplied
+          ? "border-transparent bg-emerald-100 text-emerald-900"
+          : "border-transparent bg-amber-100 text-amber-900"
+      }
+    >
+      {isReplied ? "Replied" : "Not replied"}
+    </Badge>
+  );
+}
+
 export default function AdminContactPage() {
   const [items, setItems] = React.useState<ContactRow[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -61,10 +84,9 @@ export default function AdminContactPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [view, setView] = React.useState<ContactRow | null>(null);
-  const [deleteId, setDeleteId] = React.useState<string | null>(null);
+  const [deleting, setDeleting] = React.useState<ContactRow | null>(null);
 
   const load = React.useCallback(async () => {
-    setLoading(true);
     const result = await listContactsAction({
       query: debouncedQuery,
       page,
@@ -83,11 +105,27 @@ export default function AdminContactPage() {
   React.useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(load);
 
   React.useEffect(() => {
     void debouncedQuery;
     setPage(1);
   }, [debouncedQuery]);
+
+  async function markReplied(id: string) {
+    const result = await markContactRepliedAction(id);
+    if (!result.ok) {
+      toast.add({
+        title: "Message not updated",
+        description: result.error,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({ title: "Marked as replied", type: "success" });
+    setView(null);
+    await load();
+  }
 
   if (loading && items.length === 0 && !error) {
     return <AdminPageSkeleton />;
@@ -153,15 +191,7 @@ export default function AdminContactPage() {
                     {item.message}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      className={
-                        item.isReplied
-                          ? "border-transparent bg-emerald-100 text-emerald-900"
-                          : "border-transparent bg-amber-100 text-amber-900"
-                      }
-                    >
-                      {item.isReplied ? "Replied" : "UnReplied"}
-                    </Badge>
+                    <StatusBadge isReplied={item.isReplied} />
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {new Date(item.createdAt).toLocaleString()}
@@ -177,39 +207,23 @@ export default function AdminContactPage() {
                       >
                         <MoreHorizontalIcon className="size-4" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuItem onClick={() => setView(item)}>
+                          <EyeIcon />
                           View contact
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           disabled={item.isReplied}
-                          onClick={() => {
-                            void (async () => {
-                              const result = await markContactRepliedAction(
-                                item.id,
-                              );
-                              if (!result.ok) {
-                                toast.add({
-                                  title: "Update failed",
-                                  description: result.error,
-                                  type: "error",
-                                });
-                                return;
-                              }
-                              toast.add({
-                                title: "Marked as replied",
-                                type: "success",
-                              });
-                              await load();
-                            })();
-                          }}
+                          onClick={() => void markReplied(item.id)}
                         >
+                          <CheckIcon />
                           Mark replied
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
-                          onClick={() => setDeleteId(item.id)}
+                          onClick={() => setDeleting(item)}
                         >
+                          <Trash2Icon />
                           Delete contact
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -233,61 +247,114 @@ export default function AdminContactPage() {
         open={Boolean(view)}
         onOpenChange={(open) => !open && setView(null)}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           {view ? (
             <>
-              <DialogHeader>
-                <DialogTitle className="font-heading font-extrabold">
-                  {view.name}
-                </DialogTitle>
-                <DialogDescription>
-                  {new Date(view.createdAt).toLocaleString()}
-                </DialogDescription>
+              <DialogHeader className="flex-row items-center gap-4 pr-8">
+                <span
+                  aria-hidden
+                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-lg font-extrabold text-primary-foreground uppercase"
+                >
+                  {view.name.trim().charAt(0)}
+                </span>
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <DialogTitle className="truncate font-heading text-lg font-extrabold">
+                    {view.name}
+                  </DialogTitle>
+                  <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
+                    {new Date(view.createdAt).toLocaleString()}
+                    <StatusBadge isReplied={view.isReplied} />
+                  </DialogDescription>
+                </div>
               </DialogHeader>
-              <div className="space-y-2 text-sm">
-                <p>
-                  <span className="text-muted-foreground">Email:</span>{" "}
-                  {view.email}
+
+              <div className="divide-y divide-border rounded-2xl border border-border">
+                <a
+                  href={`mailto:${view.email}`}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50"
+                >
+                  <MailIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate font-medium">{view.email}</span>
+                </a>
+                {view.phone ? (
+                  <a
+                    href={`tel:${view.phone}`}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50"
+                  >
+                    <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="font-medium">{view.phone}</span>
+                  </a>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Message
                 </p>
-                <p>
-                  <span className="text-muted-foreground">Phone:</span>{" "}
-                  {view.phone ?? "—"}
-                </p>
-                <p className="whitespace-pre-wrap rounded-2xl border border-border bg-muted/40 p-3">
+                <p className="max-h-64 overflow-y-auto rounded-2xl bg-muted/60 p-4 leading-relaxed break-words whitespace-pre-wrap">
                   {view.message}
                 </p>
               </div>
+
+              <DialogFooter>
+                {view.isReplied ? null : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void markReplied(view.id)}
+                  >
+                    <CheckIcon data-icon="inline-start" />
+                    Mark as replied
+                  </Button>
+                )}
+                <a
+                  href={`mailto:${view.email}?subject=${encodeURIComponent("Re: your message to ThinkFood")}`}
+                  className={buttonVariants()}
+                >
+                  <MailIcon data-icon="inline-start" />
+                  Reply by email
+                </a>
+              </DialogFooter>
             </>
           ) : null}
         </DialogContent>
       </Dialog>
 
       <DeleteConfirmDialog
-        open={Boolean(deleteId)}
+        open={Boolean(deleting)}
         onOpenChange={(open) => {
-          if (!open) setDeleteId(null);
+          if (!open) setDeleting(null);
         }}
-        title="Delete contact"
-        description="This permanently removes the message from the inbox."
-        confirmLabel="Delete contact"
-        onConfirm={() => {
-          if (!deleteId) return;
-          void (async () => {
-            const result = await deleteContactAction(deleteId);
-            if (!result.ok) {
-              toast.add({
-                title: "Delete failed",
-                description: result.error,
-                type: "error",
-              });
-              return;
-            }
-            toast.add({ title: "Contact deleted", type: "success" });
-            setDeleteId(null);
-            await load();
-          })();
+        title="Delete this message?"
+        description="It will be permanently removed from the inbox. This cannot be undone."
+        confirmLabel="Delete message"
+        onConfirm={async () => {
+          if (!deleting) return;
+          const result = await deleteContactAction(deleting.id);
+          if (!result.ok) {
+            toast.add({
+              title: "Message not deleted",
+              description: result.error,
+              type: "error",
+            });
+            return;
+          }
+          toast.add({ title: "Message deleted", type: "success" });
+          await load();
         }}
-      />
+      >
+        {deleting ? (
+          <div className="rounded-2xl border border-border bg-muted/40 p-4 text-sm">
+            <p className="font-semibold">{deleting.name}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {deleting.email}
+            </p>
+            <p className="mt-2 line-clamp-2 text-muted-foreground">
+              {deleting.message}
+            </p>
+          </div>
+        ) : null}
+      </DeleteConfirmDialog>
     </div>
   );
 }

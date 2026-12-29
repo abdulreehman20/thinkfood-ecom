@@ -27,6 +27,10 @@ export type MenuProduct = {
   price: number;
   /** Base price when a discount applies. */
   originalPrice?: number;
+  /** Badge copy, e.g. "10% OFF". Only set when a discount applies. */
+  discountLabel?: string;
+  /** Empty when the product has no size options. */
+  sizes: string[];
   spicy?: boolean;
   popular?: boolean;
   chefSpecial?: boolean;

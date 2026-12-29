@@ -10,11 +10,16 @@ function AdminSidebarFallback() {
   );
 }
 
-export default async function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function AdminLayoutFallback() {
+  return (
+    <div className="flex min-h-svh">
+      <AdminSidebarFallback />
+      <div className="flex flex-1 flex-col bg-muted/30" />
+    </div>
+  );
+}
+
+async function AdminLayoutShell({ children }: { children: React.ReactNode }) {
   await requireAdminOrRedirect();
 
   return (
@@ -45,5 +50,17 @@ export default async function AdminLayout({
         </SidebarInset>
       </SidebarProvider>
     </Toaster>
+  );
+}
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={<AdminLayoutFallback />}>
+      <AdminLayoutShell>{children}</AdminLayoutShell>
+    </Suspense>
   );
 }

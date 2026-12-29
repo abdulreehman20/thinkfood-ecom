@@ -23,6 +23,8 @@ export function EditProductClient() {
         imageUrl: string;
         imageKey?: string | null;
         isPopular?: boolean;
+        sizes: string[];
+        updatedAt: Date | string;
       }
     | null
     | undefined
@@ -60,5 +62,11 @@ export function EditProductClient() {
     );
   }
 
-  return <ProductForm mode="edit" product={product} />;
+  return (
+    <ProductForm
+      key={`${product.id}:${new Date(product.updatedAt).getTime()}`}
+      mode="edit"
+      product={product}
+    />
+  );
 }

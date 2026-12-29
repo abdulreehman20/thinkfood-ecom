@@ -1,6 +1,7 @@
 "use client";
 
 import { BellIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import {
   getAdminNotificationsAction,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -24,24 +26,43 @@ type Notice = {
   type: string;
   title: string;
   body: string;
+  href?: string | null;
   createdAt: Date | string;
   readAt?: Date | string | null;
 };
 
+const noticeTime = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Karachi",
+});
+
+const noticeDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Karachi",
+});
+
 function noticeHeading(item: Notice) {
-  if (item.type === "contact") return "New contact";
-  if (item.type === "order") return "New order";
-  return item.title;
+  const title =
+    item.type === "contact"
+      ? "New Contact"
+      : item.type === "order"
+        ? "New Order"
+        : item.title;
+  return `${title} - ${noticeTime.format(new Date(item.createdAt))}`;
 }
 
 type NoticeFilter = "all" | "unread" | "read";
 
 export function AdminHeader() {
+  const router = useRouter();
   const { data } = useSession();
   const [open, setOpen] = React.useState(false);
   const [notices, setNotices] = React.useState<Notice[]>([]);
   const [filter, setFilter] = React.useState<NoticeFilter>("all");
-  const [expandedId, setExpandedId] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     const result = await getAdminNotificationsAction();
@@ -51,6 +72,7 @@ export function AdminHeader() {
   React.useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(load);
 
   const unread = notices.filter((n) => !n.readAt).length;
   const visible = notices.filter((item) => {
@@ -62,17 +84,19 @@ export function AdminHeader() {
   const email = data?.user?.email ?? "";
 
   async function openNotice(item: Notice) {
-    setExpandedId((current) => (current === item.id ? null : item.id));
-    if (!item.readAt) {
-      await markNotificationReadAction(item.id);
-      setNotices((current) =>
-        current.map((notice) =>
-          notice.id === item.id
-            ? { ...notice, readAt: new Date().toISOString() }
-            : notice,
-        ),
-      );
+    if (item.href) {
+      setOpen(false);
+      router.push(item.href);
     }
+    if (item.readAt) return;
+    setNotices((current) =>
+      current.map((notice) =>
+        notice.id === item.id
+          ? { ...notice, readAt: new Date().toISOString() }
+          : notice,
+      ),
+    );
+    await markNotificationReadAction(item.id);
   }
 
   return (
@@ -147,7 +171,6 @@ export function AdminHeader() {
               </li>
             ) : (
               visible.map((item) => {
-                const expanded = expandedId === item.id;
                 return (
                   <li key={item.id}>
                     <button
@@ -166,16 +189,19 @@ export function AdminHeader() {
                           <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" />
                         ) : null}
                       </div>
-                      {expanded ? (
-                        <>
-                          <p className="mt-1 text-sm text-muted-foreground">
-                            {item.body}
-                          </p>
-                          <p className="mt-2 text-[10px] text-muted-foreground">
-                            {new Date(item.createdAt).toLocaleString()}
-                          </p>
-                        </>
-                      ) : null}
+                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                        {item.body}
+                      </p>
+                      <p className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                        {noticeDate.format(new Date(item.createdAt))}
+                        {item.href ? (
+                          <span className="font-semibold text-foreground underline underline-offset-2">
+                            {item.type === "order"
+                              ? "View order"
+                              : "View details"}
+                          </span>
+                        ) : null}
+                      </p>
                     </button>
                   </li>
                 );

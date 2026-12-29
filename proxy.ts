@@ -3,13 +3,19 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 /**
- * Edge-friendly gate for /admin/**.
- * Cookie presence only — role is re-checked in requireAdmin() / layout.
+ * Edge-friendly gate for /admin/**, /users, and /history.
+ * Cookie presence only — role and session are re-checked in layouts.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const gated =
+    pathname.startsWith("/admin") ||
+    pathname === "/users" ||
+    pathname.startsWith("/users/") ||
+    pathname === "/history" ||
+    pathname.startsWith("/history/");
 
-  if (pathname.startsWith("/admin")) {
+  if (gated) {
     const sessionCookie = getSessionCookie(request);
     if (!sessionCookie) {
       const login = new URL("/", request.url);
@@ -23,5 +29,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/users",
+    "/users/:path*",
+    "/history",
+    "/history/:path*",
+  ],
 };

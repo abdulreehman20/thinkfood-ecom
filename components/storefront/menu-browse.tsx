@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRightIcon, SearchIcon, ShoppingBagIcon } from "lucide-react";
 import * as React from "react";
 import { CatalogProductCard } from "@/components/storefront/catalog-product-card";
 import { CategoryBanner } from "@/components/storefront/category-banner";
@@ -7,12 +8,15 @@ import { CategoryTabs } from "@/components/storefront/category-tabs";
 import { MenuSearch } from "@/components/storefront/menu-search";
 import { PopularItems } from "@/components/storefront/popular-items";
 import { ProductDetailDialog } from "@/components/storefront/product-detail-dialog";
+import { useCart } from "@/components/storefront/providers/cart-provider";
+import { Button } from "@/components/ui/button";
 import {
   buildMenuNavTabs,
   type MenuCategory,
   type MenuProduct,
   matchesProductQuery,
 } from "@/lib/catalog/types";
+import { formatRs } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 type MenuBrowseProps = {
@@ -40,11 +44,16 @@ export function MenuBrowse({
     null,
   );
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [chrome, setChrome] = React.useState(false);
   const scrollingToRef = React.useRef<string | null>(null);
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const { itemCount, totals, hydrated, setOpen: setCartOpen } = useCart();
 
   const popularProducts = popularSource.filter((product) =>
     matchesProductQuery(product, query),
   );
+  const cartCount = hydrated ? itemCount : 0;
+  const cartTotal = hydrated ? totals.itemsSubtotal : 0;
 
   function openProduct(product: MenuProduct) {
     setActiveProduct(product);
@@ -59,6 +68,13 @@ export function MenuBrowse({
     );
   }
 
+  function scrollToMenuStart() {
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      document.querySelector<HTMLInputElement>("[data-menu-search]")?.focus();
+    }, 350);
+  }
+
   function scrollToSection(id: string) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -70,6 +86,23 @@ export function MenuBrowse({
       if (scrollingToRef.current === id) scrollingToRef.current = null;
     }, 800);
   }
+
+  React.useEffect(() => {
+    const update = () => {
+      const top = sectionRef.current?.getBoundingClientRect().top ?? 1;
+      const on = top <= 1;
+      setChrome(on);
+      document.documentElement.toggleAttribute("data-menu-chrome", on);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      document.documentElement.removeAttribute("data-menu-chrome");
+    };
+  }, []);
 
   React.useEffect(() => {
     const hash = window.location.hash.replace("#", "");
@@ -134,23 +167,51 @@ export function MenuBrowse({
 
   return (
     <section
+      ref={sectionRef}
+      id="menu-browse"
       className={cn(
-        "mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8",
+        "mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 sm:gap-8 sm:px-6 lg:px-8",
         className,
       )}
     >
-      <div className="sticky top-[10vh] z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 py-4 backdrop-blur supports-backdrop-filter:bg-background/85 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="flex flex-col gap-6 rounded-3xl bg-muted/60 px-3 py-5 sm:gap-8 sm:px-5 sm:py-6">
-          <CategoryTabs
-            tabs={navTabs}
-            value={activeTab}
-            onValueChange={scrollToSection}
-          />
-          <MenuSearch value={query} onChange={setQuery} />
+      <div
+        className={cn(
+          "sticky z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/85 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
+          chrome ? "top-0 py-2 sm:py-3" : "top-[10vh] py-3 sm:py-4",
+        )}
+      >
+        <div className="flex items-start gap-2 sm:items-center sm:gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-muted/60 px-2 py-2 sm:gap-4 sm:rounded-3xl sm:px-5 sm:py-4">
+            <CategoryTabs
+              tabs={navTabs}
+              value={activeTab}
+              onValueChange={scrollToSection}
+            />
+            <MenuSearch value={query} onChange={setQuery} />
+          </div>
+          {chrome ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-lg"
+              className="relative mt-1 hidden rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:inline-flex"
+              aria-label={
+                cartCount > 0 ? `Open cart, ${cartCount} items` : "Open cart"
+              }
+              onClick={() => setCartOpen(true)}
+            >
+              <ShoppingBagIcon className="size-4" />
+              {cartCount > 0 ? (
+                <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary font-heading text-[10px] font-extrabold text-primary-foreground">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
         </div>
       </div>
 
-      <div className="flex flex-col gap-12 pb-8 sm:gap-14">
+      <div className="flex flex-col gap-12 pb-24 sm:gap-14 sm:pb-28">
         <PopularItems products={popularProducts} onAdd={openProduct} />
 
         {categories.map((category) => {
@@ -189,6 +250,43 @@ export function MenuBrowse({
           );
         })}
       </div>
+
+      {chrome ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 px-3 py-2 backdrop-blur sm:px-6">
+          <div className="mx-auto flex w-full max-w-7xl items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-lg"
+              className="rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:hidden"
+              aria-label="Search the menu"
+              onClick={scrollToMenuStart}
+            >
+              <SearchIcon className="size-4" />
+            </Button>
+            <button
+              type="button"
+              className="flex h-12 min-w-0 flex-1 items-center justify-between gap-3 rounded-full bg-brand-black px-4 text-white"
+              onClick={() => setCartOpen(true)}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-xs font-extrabold text-primary-foreground">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+                <span className="font-heading text-sm font-extrabold">
+                  View Cart
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="font-heading text-sm font-extrabold">
+                  {formatRs(cartTotal)}
+                </span>
+                <ArrowRightIcon className="size-4" />
+              </span>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <ProductDetailDialog
         key={activeProduct?.id ?? "closed"}

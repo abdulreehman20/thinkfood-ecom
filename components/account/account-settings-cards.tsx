@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { authClient, useSession } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
 type SessionRow = {
   id?: string;
@@ -31,6 +32,9 @@ type AccountSettingsCardsProps = {
   taxPercent?: number;
   onTaxSave?: (taxPercent: number) => Promise<void>;
 };
+
+const settingsActionClass =
+  "bg-brand-black text-white hover:bg-brand-black/90 hover:text-white";
 
 function Card({
   title,
@@ -124,7 +128,7 @@ export function AccountSettingsCards({
     const result = await authClient.updateUser({ name: name.trim() });
     setPending(false);
     toast.add({
-      title: result.error ? "Update failed" : "Name updated",
+      title: result.error ? "Name not saved" : "Name updated",
       description: result.error?.message,
       type: result.error ? "error" : "success",
     });
@@ -147,7 +151,7 @@ export function AccountSettingsCards({
     setPending(false);
     if (result.error) {
       toast.add({
-        title: "Email change failed",
+        title: "Email not changed",
         description: result.error.message,
         type: "error",
       });
@@ -170,7 +174,7 @@ export function AccountSettingsCards({
     });
     setPending(false);
     toast.add({
-      title: result.error ? "Email change failed" : "Email updated",
+      title: result.error ? "Email not verified" : "Email updated",
       description: result.error?.message,
       type: result.error ? "error" : "success",
     });
@@ -186,7 +190,7 @@ export function AccountSettingsCards({
     const result = await updatePhoneAction({ phoneNumber: phone.trim() });
     setPending(false);
     toast.add({
-      title: result.ok ? "Phone updated" : "Phone update failed",
+      title: result.ok ? "Phone updated" : "Phone not saved",
       description: result.ok ? undefined : result.error,
       type: result.ok ? "success" : "error",
     });
@@ -201,7 +205,7 @@ export function AccountSettingsCards({
     });
     setPending(false);
     toast.add({
-      title: result.error ? "Password failed" : "Password updated",
+      title: result.error ? "Password not changed" : "Password updated",
       description: result.error?.message,
       type: result.error ? "error" : "success",
     });
@@ -224,7 +228,7 @@ export function AccountSettingsCards({
     setPending(false);
     if (result.error) {
       toast.add({
-        title: "Google account failed",
+        title: "Google account not updated",
         description: result.error.message,
         type: "error",
       });
@@ -238,7 +242,7 @@ export function AccountSettingsCards({
   async function revoke(token: string) {
     const result = await authClient.revokeSession({ token });
     toast.add({
-      title: result.error ? "Revoke failed" : "Session revoked",
+      title: result.error ? "Session not revoked" : "Session revoked",
       description: result.error?.message,
       type: result.error ? "error" : "success",
     });
@@ -260,7 +264,7 @@ export function AccountSettingsCards({
     const result = await authClient.deleteUser();
     if (result.error) {
       toast.add({
-        title: "Delete failed",
+        title: "Account not deleted",
         description: result.error.message,
         type: "error",
       });
@@ -283,7 +287,10 @@ export function AccountSettingsCards({
           />
           <Button
             type="button"
-            className="mt-2 w-fit font-heading text-xs font-extrabold"
+            className={cn(
+              "mt-2 w-fit font-heading text-xs font-extrabold",
+              settingsActionClass,
+            )}
             disabled={pending}
             onClick={() => void saveName()}
           >
@@ -315,7 +322,10 @@ export function AccountSettingsCards({
               />
               <Button
                 type="button"
-                className="mt-2 w-fit font-heading text-xs font-extrabold"
+                className={cn(
+                  "mt-2 w-fit font-heading text-xs font-extrabold",
+                  settingsActionClass,
+                )}
                 disabled={pending || emailOtp.trim().length !== 6}
                 onClick={() => void confirmEmail()}
               >
@@ -325,7 +335,10 @@ export function AccountSettingsCards({
           ) : (
             <Button
               type="button"
-              className="mt-2 w-fit font-heading text-xs font-extrabold"
+              className={cn(
+                "mt-2 w-fit font-heading text-xs font-extrabold",
+                settingsActionClass,
+              )}
               disabled={pending}
               onClick={() => void saveEmail()}
             >
@@ -352,7 +365,10 @@ export function AccountSettingsCards({
             />
             <Button
               type="button"
-              className="mt-2 w-fit font-heading text-xs font-extrabold"
+              className={cn(
+                "mt-2 w-fit font-heading text-xs font-extrabold",
+                settingsActionClass,
+              )}
               disabled={pending}
               onClick={() => void savePhone()}
             >
@@ -386,7 +402,10 @@ export function AccountSettingsCards({
           </div>
           <Button
             type="button"
-            className="w-fit font-heading text-xs font-extrabold"
+            className={cn(
+              "w-fit font-heading text-xs font-extrabold",
+              settingsActionClass,
+            )}
             disabled={pending}
             onClick={() => void savePassword()}
           >
@@ -446,7 +465,10 @@ export function AccountSettingsCards({
             {taxEditing ? (
               <Button
                 type="button"
-                className="w-fit font-heading text-xs font-extrabold"
+                className={cn(
+                  "w-fit font-heading text-xs font-extrabold",
+                  settingsActionClass,
+                )}
                 onClick={() => {
                   void (async () => {
                     await onTaxSave?.(Number(tax));

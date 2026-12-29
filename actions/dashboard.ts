@@ -1,6 +1,6 @@
 "use server";
 
-import { fail, ok } from "@/lib/action-result";
+import { failFrom, ok } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
 import {
   getCustomerKpis,
@@ -22,7 +22,10 @@ export async function getDashboardAction() {
     return ok({ kpis, todayOrders, highlights, adminId: session.user.id });
   } catch (error) {
     console.error("[dashboard]", error);
-    return fail(error instanceof Error ? error.message : "Dashboard failed");
+    return failFrom(
+      error,
+      "The dashboard could not be loaded. Please try again.",
+    );
   }
 }
 
@@ -32,8 +35,9 @@ export async function getAdminNotificationsAction() {
     return ok(await listAdminNotifications(session.user.id));
   } catch (error) {
     console.error("[dashboard] notifications", error);
-    return fail(
-      error instanceof Error ? error.message : "Notifications failed",
+    return failFrom(
+      error,
+      "Notifications could not be loaded. Please try again.",
     );
   }
 }
@@ -45,7 +49,7 @@ export async function markNotificationReadAction(id: string) {
     return ok({ id });
   } catch (error) {
     console.error("[dashboard] markRead", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(error, "The notification could not be marked as read.");
   }
 }
 

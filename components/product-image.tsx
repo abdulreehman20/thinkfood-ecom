@@ -10,7 +10,7 @@ type ProductImageProps = {
   sizes: string;
   fit?: "cover" | "contain";
   className?: string;
-  priority?: boolean;
+  preload?: boolean;
 };
 
 export function ProductImage({
@@ -19,7 +19,7 @@ export function ProductImage({
   sizes,
   fit = "cover",
   className,
-  priority,
+  preload,
 }: ProductImageProps) {
   if (!isUsableImageSrc(src)) {
     return (
@@ -32,7 +32,9 @@ export function ProductImage({
       src={src}
       alt={alt}
       fill
-      priority={priority}
+      preload={preload}
+      loading={preload ? "eager" : undefined}
+      fetchPriority={preload ? "high" : undefined}
       unoptimized={shouldUnoptimizeImage(src)}
       className={cn(
         fit === "contain" ? "object-contain" : "object-cover",

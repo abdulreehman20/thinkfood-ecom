@@ -33,7 +33,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { siteConfig } from "@/config/site";
+import { siteAddress } from "@/config/site";
+import { productSizeLabel } from "@/constants/product-sizes";
+import { SESSION_EXPIRED_MESSAGE } from "@/lib/action-result";
 import { formatDisplayName } from "@/lib/format-display-name";
 import { cn } from "@/lib/utils";
 
@@ -76,11 +78,17 @@ export function CheckoutForm() {
   }, [user]);
 
   React.useEffect(() => {
-    if (!hydrated || placedRef.current) return;
+    if (!hydrated) return;
+    if (items.length > 0 && (placedOrder || placedRef.current)) {
+      placedRef.current = false;
+      setPlacedOrder(null);
+      return;
+    }
+    if (placedRef.current) return;
     if (items.length === 0) {
       router.replace("/");
     }
-  }, [hydrated, items.length, router]);
+  }, [hydrated, items.length, placedOrder, router]);
 
   function validate(): FieldErrors {
     const next: FieldErrors = {};
@@ -99,7 +107,8 @@ export function CheckoutForm() {
       customerEmail.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())
     ) {
-      next.customerEmail = "Enter a valid email.";
+      next.customerEmail =
+        "Enter a valid email address, like name@example.com.";
     }
     if (paymentType !== "COD") {
       next.paymentType = "Only Cash on Delivery is available right now.";
@@ -125,7 +134,9 @@ export function CheckoutForm() {
     if (Object.keys(nextErrors).length > 0) {
       toast.add({
         title: "Check your details",
-        description: "Fill in all required fields to continue.",
+        description:
+          Object.values(nextErrors)[0] ??
+          "Fill in all required fields to continue.",
         type: "error",
       });
       return;
@@ -141,9 +152,7 @@ export function CheckoutForm() {
       const result = await placeOrderAction({
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
-        shippingAddress: isPickup
-          ? `${siteConfig.address}, ${siteConfig.city}`
-          : shippingAddress.trim(),
+        shippingAddress: isPickup ? siteAddress() : shippingAddress.trim(),
         landmark: isPickup ? "Pickup" : landmark.trim(),
         customerEmail: customerEmail.trim(),
         deliveryInstructions: deliveryInstructions.trim() || undefined,
@@ -153,6 +162,7 @@ export function CheckoutForm() {
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          size: item.size,
           specialInstructions: item.instructions,
         })),
       });
@@ -167,8 +177,8 @@ export function CheckoutForm() {
           // Keep cart; user needs verification
         }
         if (
-          result.error === "UNAUTHORIZED" ||
-          /sign|auth|login/i.test(result.error)
+          result.error === SESSION_EXPIRED_MESSAGE ||
+          /sign in|log in|session/i.test(result.error)
         ) {
           setAuthOpen(true);
         }
@@ -307,9 +317,7 @@ export function CheckoutForm() {
               <p className="font-heading text-xs font-extrabold">
                 Pickup location
               </p>
-              <p className="mt-1 text-muted-foreground">
-                {siteConfig.address}, {siteConfig.city}
-              </p>
+              <p className="mt-1 text-muted-foreground">{siteAddress()}</p>
               <button
                 type="button"
                 className="mt-2 text-xs font-semibold underline"
@@ -463,6 +471,11 @@ export function CheckoutForm() {
                   <p className="font-heading text-xs font-bold">
                     {item.quantity} × {formatDisplayName(item.name)}
                   </p>
+                  {item.size ? (
+                    <p className="mt-0.5 text-xs font-medium">
+                      Size: {productSizeLabel(item.size)}
+                    </p>
+                  ) : null}
                   {item.instructions ? (
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
                       {item.instructions}

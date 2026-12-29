@@ -48,6 +48,7 @@ import {
   PAYMENT_STATUS_LABEL,
 } from "@/constants/payment-status";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
 
@@ -118,6 +119,7 @@ export default function AdminUsersPage() {
   React.useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(load);
 
   React.useEffect(() => {
     void debouncedQuery;

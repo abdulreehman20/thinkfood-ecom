@@ -22,6 +22,7 @@ export type ProductWriteInput = {
   imageKey?: string | null;
   isActive?: boolean;
   isPopular?: boolean;
+  sizes?: string[];
 };
 
 async function makeUniqueProductSlug(name: string, excludeId?: string) {
@@ -101,6 +102,7 @@ export async function createProduct(input: ProductWriteInput) {
       imageKey: input.imageKey ?? null,
       isActive: input.isActive ?? true,
       isPopular: input.isPopular ?? false,
+      sizes: input.sizes ?? [],
     },
     include: { category: true },
   });
@@ -142,6 +144,7 @@ export async function updateProduct(
       imageKey: input.imageKey === undefined ? undefined : input.imageKey,
       isActive: input.isActive,
       isPopular: input.isPopular,
+      sizes: input.sizes,
     },
     include: { category: true },
   });

@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  fail,
+  failFrom,
+  invalid,
+  ok,
+} from "@/lib/action-result";
 import { auth, requireAdmin } from "@/lib/auth";
 import { getStoreSettings, upsertTaxPercent } from "@/repositories/settings";
 import { countAdmins } from "@/repositories/users";
@@ -43,14 +49,17 @@ export async function updateTaxPercentAction(
   try {
     await requireAdmin();
     const parsed = taxPercentSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid tax percentage");
+    if (!parsed.success) return invalid(parsed.error);
     const settings = await upsertTaxPercent(parsed.data.taxPercent);
     revalidatePath("/");
     revalidatePath("/checkout");
     return ok({ taxPercent: settings.taxPercent });
   } catch (error) {
     console.error("[settings] tax", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(
+      error,
+      "The tax percentage could not be saved. Please try again.",
+    );
   }
 }
 
@@ -60,7 +69,7 @@ export async function updateAdminNameAction(
   try {
     await requireAdmin();
     const parsed = updateAdminNameSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid name");
+    if (!parsed.success) return invalid(parsed.error);
     await auth.api.updateUser({
       body: { name: parsed.data.name },
       headers: await headers(),
@@ -68,7 +77,7 @@ export async function updateAdminNameAction(
     return ok({ name: parsed.data.name });
   } catch (error) {
     console.error("[settings] updateName", error);
-    return fail(error instanceof Error ? error.message : "Update failed");
+    return failFrom(error, "Your name could not be updated. Please try again.");
   }
 }
 
@@ -78,7 +87,7 @@ export async function changeAdminPasswordAction(
   try {
     await requireAdmin();
     const parsed = changePasswordSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid password payload");
+    if (!parsed.success) return invalid(parsed.error);
     await auth.api.changePassword({
       body: {
         currentPassword: parsed.data.currentPassword,
@@ -89,8 +98,9 @@ export async function changeAdminPasswordAction(
     return ok({ done: true });
   } catch (error) {
     console.error("[settings] changePassword", error);
-    return fail(
-      error instanceof Error ? error.message : "Password change failed",
+    return failFrom(
+      error,
+      "Your password could not be changed. Please try again.",
     );
   }
 }
@@ -101,7 +111,7 @@ export async function requestAdminEmailChangeAction(
   try {
     await requireAdmin();
     const parsed = changeEmailSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid email");
+    if (!parsed.success) return invalid(parsed.error);
     await auth.api.changeEmail({
       body: { newEmail: parsed.data.newEmail },
       headers: await headers(),
@@ -109,7 +119,10 @@ export async function requestAdminEmailChangeAction(
     return ok({ sent: true });
   } catch (error) {
     console.error("[settings] changeEmail", error);
-    return fail(error instanceof Error ? error.message : "Email change failed");
+    return failFrom(
+      error,
+      "The email change could not be started. Please try again.",
+    );
   }
 }
 
@@ -119,7 +132,7 @@ export async function revokeSessionAction(
   try {
     await requireAdmin();
     const parsed = revokeSessionSchema.safeParse(raw);
-    if (!parsed.success) return fail("Invalid session");
+    if (!parsed.success) return invalid(parsed.error);
     await auth.api.revokeSession({
       body: { token: parsed.data.token },
       headers: await headers(),
@@ -127,7 +140,10 @@ export async function revokeSessionAction(
     return ok({ done: true });
   } catch (error) {
     console.error("[settings] revokeSession", error);
-    return fail(error instanceof Error ? error.message : "Revoke failed");
+    return failFrom(
+      error,
+      "That session could not be signed out. Please try again.",
+    );
   }
 }
 
@@ -142,7 +158,10 @@ export async function revokeOtherSessionsAction(): Promise<
     return ok({ done: true });
   } catch (error) {
     console.error("[settings] revokeOtherSessions", error);
-    return fail(error instanceof Error ? error.message : "Revoke failed");
+    return failFrom(
+      error,
+      "Your other sessions could not be signed out. Please try again.",
+    );
   }
 }
 

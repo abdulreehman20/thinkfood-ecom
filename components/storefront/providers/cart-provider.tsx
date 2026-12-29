@@ -17,12 +17,14 @@ export type CartLineItem = {
   unitPrice: number;
   originalUnitPrice?: number;
   quantity: number;
+  size?: string;
   instructions?: string;
 };
 
 type AddToCartInput = {
   product: MenuProduct;
   quantity: number;
+  size?: string;
   instructions?: string;
 };
 
@@ -42,8 +44,8 @@ type CartContextValue = {
 
 const CartContext = React.createContext<CartContextValue | null>(null);
 
-function lineKey(productId: string, instructions?: string) {
-  return `${productId}::${instructions?.trim() ?? ""}`;
+function lineKey(productId: string, size?: string, instructions?: string) {
+  return `${productId}::${size ?? ""}::${instructions?.trim() ?? ""}`;
 }
 
 function readStoredCart(): CartLineItem[] {
@@ -74,13 +76,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   function addItem(input: AddToCartInput) {
-    const { product, quantity, instructions } = input;
+    const { product, quantity, size, instructions } = input;
     if (quantity < 1) return;
 
-    const key = lineKey(product.id, instructions);
+    const key = lineKey(product.id, size, instructions);
     setItems((current) => {
       const existing = current.find(
-        (item) => lineKey(item.productId, item.instructions) === key,
+        (item) => lineKey(item.productId, item.size, item.instructions) === key,
       );
       if (existing) {
         return current.map((item) =>
@@ -100,6 +102,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           unitPrice: product.price,
           originalUnitPrice: product.originalPrice,
           quantity,
+          size,
           instructions: instructions?.trim() || undefined,
         },
       ];

@@ -47,6 +47,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { ADMIN_PAGE_SIZE, ADMIN_SEARCH_DEBOUNCE_MS } from "@/constants/admin";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
 
@@ -74,7 +75,6 @@ export default function AdminDeliveryPage() {
   const [saving, setSaving] = React.useState(false);
 
   const load = React.useCallback(async () => {
-    setLoading(true);
     const result = await listDeliveryAreasAction({
       query: debouncedQuery,
       page,
@@ -93,6 +93,7 @@ export default function AdminDeliveryPage() {
   React.useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(load);
 
   React.useEffect(() => {
     void debouncedQuery;
@@ -121,7 +122,8 @@ export default function AdminDeliveryPage() {
     setSaving(false);
     if (!result.ok) {
       toast.add({
-        title: "Save failed",
+        title:
+          dialog?.mode === "edit" ? "Area not updated" : "Area not created",
         description: result.error,
         type: "error",
       });
@@ -308,22 +310,19 @@ export default function AdminDeliveryPage() {
         title="Delete delivery area"
         description="Orders keep the saved area name. New checkouts will no longer offer this area."
         confirmLabel="Delete area"
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!deleteId) return;
-          void (async () => {
-            const result = await deleteDeliveryAreaAction(deleteId);
-            if (!result.ok) {
-              toast.add({
-                title: "Delete failed",
-                description: result.error,
-                type: "error",
-              });
-              return;
-            }
-            toast.add({ title: "Area deleted", type: "success" });
-            setDeleteId(null);
-            await load();
-          })();
+          const result = await deleteDeliveryAreaAction(deleteId);
+          if (!result.ok) {
+            toast.add({
+              title: "Area not deleted",
+              description: result.error,
+              type: "error",
+            });
+            return;
+          }
+          toast.add({ title: "Area deleted", type: "success" });
+          await load();
         }}
       />
     </div>

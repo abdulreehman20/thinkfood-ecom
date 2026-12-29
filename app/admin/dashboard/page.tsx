@@ -13,6 +13,7 @@ import {
 } from "@/components/admin";
 import { ProductImage } from "@/components/product-image";
 import { buttonVariants } from "@/components/ui/button";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { cn } from "@/lib/utils";
 import { formatPkr } from "@/lib/utils/money";
 
@@ -53,24 +54,29 @@ export default function DashboardPage() {
   } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    void (async () => {
-      const result = await getDashboardAction();
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setState({
-        kpis: result.data.kpis,
-        todayOrders: {
-          items: result.data.todayOrders.items as AdminOrderRow[],
-        },
-        highlights: result.data.highlights,
-      });
-    })();
+  const load = React.useCallback(async () => {
+    const result = await getDashboardAction();
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    setState({
+      kpis: result.data.kpis,
+      todayOrders: {
+        items: result.data.todayOrders.items as AdminOrderRow[],
+      },
+      highlights: result.data.highlights,
+    });
   }, []);
 
-  if (error) {
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+  useLiveRefresh(load);
+
+  // Keep showing the last good data if a background refresh fails.
+  if (error && !state) {
     return (
       <p className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
         {error}
@@ -204,6 +210,7 @@ export default function DashboardPage() {
       <OrdersTable
         orders={todayOrders.items}
         showFilters={false}
+        onOrderUpdated={load}
         title="Today’s Orders"
         description="Showing orders placed today (Asia/Karachi)."
         actions={

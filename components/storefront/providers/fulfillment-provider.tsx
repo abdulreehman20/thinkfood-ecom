@@ -3,6 +3,8 @@
 import * as React from "react";
 import { getPublicStorefrontSettingsAction } from "@/actions/storefront";
 import {
+  clearFulfillment,
+  FULFILLMENT_TTL_MS,
   type FulfillmentChoice,
   readFulfillment,
   writeFulfillment,
@@ -41,10 +43,19 @@ export function FulfillmentProvider({
   const [ready, setReady] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);
 
-  React.useEffect(() => {
+  const expireIfNeeded = React.useCallback(() => {
     const stored = readFulfillment();
-    setChoice(stored);
-    setDialogOpen(!stored);
+    if (stored) {
+      setChoice(stored);
+      return stored;
+    }
+    setChoice(null);
+    setDialogOpen(true);
+    return null;
+  }, []);
+
+  React.useEffect(() => {
+    const stored = expireIfNeeded();
     setReady(true);
     void (async () => {
       const result = await getPublicStorefrontSettingsAction();
@@ -61,17 +72,37 @@ export function FulfillmentProvider({
             areaId: live.id,
             areaName: live.name,
             fee: live.fee,
+            savedAt: stored.savedAt,
           };
           setChoice(next);
           writeFulfillment(next);
         }
       }
     })();
-  }, []);
+  }, [expireIfNeeded]);
+
+  React.useEffect(() => {
+    if (!choice?.savedAt) return;
+    const remaining = FULFILLMENT_TTL_MS - (Date.now() - choice.savedAt);
+    const timer = window.setTimeout(
+      () => {
+        clearFulfillment();
+        setChoice(null);
+        setDialogOpen(true);
+      },
+      Math.max(remaining, 0),
+    );
+    const onFocus = () => expireIfNeeded();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [choice?.savedAt, expireIfNeeded]);
 
   function saveChoice(next: FulfillmentChoice) {
     writeFulfillment(next);
-    setChoice(next);
+    setChoice(readFulfillment());
     setDialogOpen(false);
   }
 

@@ -12,16 +12,6 @@ type CatalogProductCardProps = {
   className?: string;
 };
 
-function discountPercent(product: MenuProduct) {
-  if (
-    typeof product.originalPrice !== "number" ||
-    product.originalPrice <= product.price
-  ) {
-    return null;
-  }
-  return Math.round((1 - product.price / product.originalPrice) * 100);
-}
-
 export function CatalogProductCard({
   product,
   onAdd,
@@ -30,7 +20,6 @@ export function CatalogProductCard({
   const originalPrice = product.originalPrice;
   const hasDiscount =
     typeof originalPrice === "number" && originalPrice > product.price;
-  const off = discountPercent(product);
 
   return (
     <article
@@ -67,9 +56,9 @@ export function CatalogProductCard({
         aria-label={`View ${product.name}`}
       >
         <ProductImage src={product.image} alt={product.name} sizes="128px" />
-        {off ? (
+        {product.discountLabel ? (
           <span className="absolute top-1.5 right-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-brand-black">
-            {off}% OFF
+            {product.discountLabel}
           </span>
         ) : null}
         <span className="absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full bg-brand-black text-white shadow-sm">

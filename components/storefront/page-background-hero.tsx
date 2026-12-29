@@ -35,7 +35,8 @@ export function PageBackgroundHero({
         src={imageSrc}
         alt=""
         fill
-        priority
+        preload
+        fetchPriority="high"
         className="object-cover"
         sizes="100vw"
         aria-hidden

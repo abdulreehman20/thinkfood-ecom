@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { OrderHistoryList } from "@/components/storefront";
+import { StorefrontLiveRefresh } from "@/components/storefront/live-refresh";
 import { OrderHistorySkeleton } from "@/components/storefront/storefront-skeletons";
 import { requireUserOrRedirect } from "@/lib/auth";
 import { listUserOrders } from "@/repositories/orders";
@@ -12,8 +13,11 @@ async function HistoryOrders() {
 
 export default function OrderHistoryPage() {
   return (
-    <Suspense fallback={<OrderHistorySkeleton />}>
-      <HistoryOrders />
-    </Suspense>
+    <>
+      <StorefrontLiveRefresh />
+      <Suspense fallback={<OrderHistorySkeleton />}>
+        <HistoryOrders />
+      </Suspense>
+    </>
   );
 }

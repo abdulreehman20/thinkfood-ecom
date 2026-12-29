@@ -21,6 +21,8 @@ const CATEGORY_BANNER_FILES: Record<string, string> = {
   sauces: "sauces",
   topping: "topping",
   toppings: "topping",
+  drink: "drinks",
+  drinks: "drinks",
 };
 
 export function categoryBannerImage(slug: string, name?: string) {
@@ -43,6 +45,7 @@ export function categoryBannerImage(slug: string, name?: string) {
         "roll",
         "sauces",
         "topping",
+        "drinks",
       ].includes(file)
     ) {
       return `/categories/${file}.jpeg`;
@@ -60,7 +63,9 @@ export type CatalogProductRow = {
   price: number;
   salePrice: number;
   discountPercent: number | null;
+  discountLabel: string | null;
   isPopular?: boolean;
+  sizes: string[];
 };
 
 export type CatalogCategoryRow = {
@@ -85,6 +90,10 @@ export function toMenuProduct(
     image: product.imageUrl,
     price: sellPrice,
     originalPrice: hasDiscount ? product.price : undefined,
+    discountLabel: hasDiscount
+      ? product.discountLabel?.trim() || `${product.discountPercent}% OFF`
+      : undefined,
+    sizes: product.sizes,
     popular: options?.popular ?? Boolean(product.isPopular),
   };
 }

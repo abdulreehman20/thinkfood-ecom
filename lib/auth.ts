@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type AppRole, ROLES } from "@/constants/roles";
 import { db } from "@/lib/db";
-import { sendOtpEmail } from "@/lib/email";
+import { sendOtpEmail, sendResetPasswordEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, {
@@ -25,7 +25,11 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     requireEmailVerification: true,
     sendResetPassword: async ({ user, url }) => {
-      console.info("[auth] reset password", user.email, url);
+      await sendResetPasswordEmail({
+        email: user.email,
+        url,
+        name: user.name,
+      });
     },
   },
   emailVerification: {

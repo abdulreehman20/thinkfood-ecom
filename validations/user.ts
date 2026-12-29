@@ -7,7 +7,10 @@ export const userListQuerySchema = z.object({
 });
 
 export const updateProfileSchema = z.object({
-  name: z.string().min(1).max(120),
+  name: z
+    .string()
+    .min(1, "Name is required.")
+    .max(120, "Name must be 120 characters or fewer."),
 });
 
 export const addressInputSchema = z.object({

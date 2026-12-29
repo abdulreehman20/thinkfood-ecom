@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { authClient, useSession } from "@/lib/auth-client";
 
@@ -23,17 +24,20 @@ type AuthContextValue = {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
+function AuthLoginQuery({ onLogin }: { onLogin: () => void }) {
+  const params = useSearchParams();
+
+  React.useEffect(() => {
+    if (params.get("auth") === "login") onLogin();
+  }, [params, onLogin]);
+
+  return null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data, isPending, refetch } = useSession();
   const [isOpen, setOpen] = React.useState(false);
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("auth") === "login") {
-      setOpen(true);
-    }
-  }, []);
+  const openLogin = React.useCallback(() => setOpen(true), []);
 
   const user = data?.user
     ? {
@@ -64,6 +68,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       }}
     >
+      <React.Suspense fallback={null}>
+        <AuthLoginQuery onLogin={openLogin} />
+      </React.Suspense>
       {children}
     </AuthContext.Provider>
   );

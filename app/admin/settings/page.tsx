@@ -45,7 +45,7 @@ export default function AdminSettingsPage() {
         onTaxSave={async (next) => {
           const result = await updateTaxPercentAction({ taxPercent: next });
           toast.add({
-            title: result.ok ? "Tax updated" : "Update failed",
+            title: result.ok ? "Tax updated" : "Tax not saved",
             description: result.ok ? undefined : result.error,
             type: result.ok ? "success" : "error",
           });
