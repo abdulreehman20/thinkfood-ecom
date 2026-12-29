@@ -2,6 +2,8 @@
 
 import { formatDistanceToNow } from "date-fns";
 import {
+  EyeIcon,
+  EyeOffIcon,
   LaptopIcon,
   PencilIcon,
   SmartphoneIcon,
@@ -32,6 +34,56 @@ import {
 } from "@/lib/auth-client";
 import { parseUserAgent } from "@/lib/parse-user-agent";
 import { cn } from "@/lib/utils";
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [visible, setVisible] = React.useState(false);
+  const [locked, setLocked] = React.useState(true);
+
+  React.useEffect(() => {
+    if (!value) setLocked(true);
+  }, [value]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Input
+          id={id}
+          name={id}
+          type={visible ? "text" : "password"}
+          value={value}
+          autoComplete="new-password"
+          readOnly={locked}
+          onFocus={() => setLocked(false)}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-10 rounded-2xl pr-10"
+        />
+        <button
+          type="button"
+          className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          aria-label={visible ? "Hide password" : "Show password"}
+          onClick={() => setVisible((current) => !current)}
+        >
+          {visible ? (
+            <EyeOffIcon className="size-4" />
+          ) : (
+            <EyeIcon className="size-4" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 type SessionRow = {
   id?: string;
@@ -453,34 +505,26 @@ export function AccountSettingsCards({
 
       <Card title="Password">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-current-password">Current Password</Label>
-            <Input
-              id="settings-current-password"
-              type="password"
-              value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
-              className="h-10 rounded-2xl"
-            />
-            <button
-              type="button"
-              className="w-fit text-left text-xs font-semibold text-foreground underline-offset-2 hover:underline"
-              disabled={pending}
-              onClick={() => void sendResetLink()}
-            >
-              Forgot password?
-            </button>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-new-password">New Password</Label>
-            <Input
-              id="settings-new-password"
-              type="password"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              className="h-10 rounded-2xl"
-            />
-          </div>
+          <PasswordField
+            id="settings-current-password"
+            label="Current Password"
+            value={currentPassword}
+            onChange={setCurrentPassword}
+          />
+          <button
+            type="button"
+            className="w-fit text-left text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+            disabled={pending}
+            onClick={() => void sendResetLink()}
+          >
+            Forgot password?
+          </button>
+          <PasswordField
+            id="settings-new-password"
+            label="New Password"
+            value={newPassword}
+            onChange={setNewPassword}
+          />
           <Button
             type="button"
             className={cn(

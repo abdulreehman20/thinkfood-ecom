@@ -11,6 +11,7 @@ export const contactMessageSchema = z.object({
     .string()
     .min(5, "Message must be at least 5 characters.")
     .max(5000, "Message must be 5000 characters or fewer."),
+  captchaToken: z.string().min(1, "Please complete the captcha."),
 });
 
 export const contactListQuerySchema = z.object({

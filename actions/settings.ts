@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import {
   type ActionResult,
@@ -57,6 +57,7 @@ export async function updateRestaurantOpenAction(
     const parsed = restaurantOpenSchema.safeParse(raw);
     if (!parsed.success) return invalid(parsed.error);
     const settings = await upsertRestaurantOpen(parsed.data.isOpen);
+    updateTag("settings");
     revalidatePath("/");
     revalidatePath("/checkout");
     revalidatePath("/admin/dashboard");
@@ -79,6 +80,7 @@ export async function updateTaxPercentAction(
     const parsed = taxPercentSchema.safeParse(raw);
     if (!parsed.success) return invalid(parsed.error);
     const settings = await upsertTaxPercent(parsed.data.taxPercent);
+    updateTag("settings");
     revalidatePath("/");
     revalidatePath("/checkout");
     return ok({ taxPercent: settings.taxPercent });

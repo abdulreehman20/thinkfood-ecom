@@ -22,6 +22,7 @@ import {
 } from "@/lib/action-result";
 import { type AuthUser, requireAdmin, requireUser } from "@/lib/auth";
 import { formatDisplayName } from "@/lib/format-display-name";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { computeOrderTotals } from "@/lib/utils/order-pricing";
 import { getDeliveryAreaById } from "@/repositories/delivery";
 import { notifyAdmins } from "@/repositories/notifications";
@@ -168,6 +169,14 @@ export async function placeOrderAction(
   try {
     const session = await requireUser();
     const user = session.user as AuthUser;
+    const limited = consumeRateLimit(
+      `place-order:${user.id}`,
+      20,
+      10 * 60 * 1000,
+    );
+    if (!limited.ok) {
+      return fail("Too many orders. Please try again later.");
+    }
 
     if (!(await getRestaurantOpen())) {
       return fail(

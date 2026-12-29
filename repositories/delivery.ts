@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { slugify, uniqueSlug } from "@/lib/utils/slug";
 
@@ -40,6 +41,9 @@ export async function listDeliveryAreas(params: DeliveryListParams = {}) {
 }
 
 export async function listPublicDeliveryAreas() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("delivery");
   return db.deliveryArea.findMany({
     orderBy: { name: "asc" },
     select: { id: true, name: true, slug: true, fee: true },

@@ -29,7 +29,7 @@ export function ProductCard({ product, onAdd, className }: ProductCardProps) {
           src={product.image}
           alt={product.name}
           className="transition-transform duration-300 group-hover:scale-[1.04]"
-          sizes="(max-width: 768px) 50vw, 25vw"
+          sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
         />
         <div className="absolute inset-0 bg-linear-to-t from-brand-black/55 via-transparent to-brand-black/35" />
 

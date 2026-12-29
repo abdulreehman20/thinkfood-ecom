@@ -34,7 +34,7 @@ export const updatePhoneSchema = z.object({
 export const signUpSchema = z.object({
   name,
   email,
-  phoneNumber,
+  phoneNumber: z.union([z.literal(""), phoneNumber]),
   password,
 });
 

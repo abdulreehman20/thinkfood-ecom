@@ -148,7 +148,7 @@ export function StorefrontNavbar() {
           <BrandLogo />
         </span>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
           {mainNav.map((item) => (
             <Link
               key={item.href}
@@ -209,7 +209,7 @@ export function StorefrontNavbar() {
             <DropdownMenuTrigger
               className={cn(
                 buttonVariants({ variant: "secondary", size: "icon-lg" }),
-                "rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:hidden",
+                "rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary lg:hidden",
               )}
               aria-label="Open navigation"
             >

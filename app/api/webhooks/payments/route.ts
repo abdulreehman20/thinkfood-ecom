@@ -4,7 +4,8 @@ import { getOrderByNumber, updatePaymentStatus } from "@/repositories/orders";
 
 /**
  * Payment provider → ThinkFood webhook stub.
- * TODO: verify signature with raw body; make handlers idempotent.
+ * Keep this endpoint closed until a real provider signature check is wired.
+ * verifyWebhookSignature currently always returns false.
  */
 export async function POST(request: Request) {
   const rawBody = await request.text();

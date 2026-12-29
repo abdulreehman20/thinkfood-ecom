@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { submitContactAction } from "@/actions/contacts";
+import { RecaptchaCheckbox } from "@/components/storefront/recaptcha-checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,6 +68,7 @@ export function ContactSection({ className }: ContactSectionProps) {
     message: "",
   });
   const [errors, setErrors] = React.useState<FormErrors>({});
+  const [captchaToken, setCaptchaToken] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -97,10 +99,18 @@ export function ContactSection({ className }: ContactSectionProps) {
     const nextErrors = validate(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+    if (!captchaToken) {
+      toast.add({
+        title: "Could not send",
+        description: "Please complete the captcha.",
+        type: "error",
+      });
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const result = await submitContactAction(form);
+      const result = await submitContactAction({ ...form, captchaToken });
       if (!result.ok) {
         toast.add({
           title: "Could not send",
@@ -115,6 +125,8 @@ export function ContactSection({ className }: ContactSectionProps) {
         type: "success",
       });
       setForm({ name: "", email: "", phone: "", message: "" });
+      setCaptchaToken("");
+      window.grecaptcha?.reset();
     } finally {
       setSubmitting(false);
     }
@@ -123,7 +135,7 @@ export function ContactSection({ className }: ContactSectionProps) {
   return (
     <section
       className={cn(
-        "mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:px-8 lg:py-16",
+        "mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:px-8 lg:py-16 [&>*]:min-w-0",
         className,
       )}
     >
@@ -301,6 +313,8 @@ export function ContactSection({ className }: ContactSectionProps) {
               onChange={(event) => updateField("message", event.target.value)}
             />
           </div>
+
+          <RecaptchaCheckbox onChange={setCaptchaToken} />
 
           <Separator className="my-1" />
 

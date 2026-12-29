@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   type ActionResult,
   fail,
@@ -29,6 +29,7 @@ export async function createCategoryAction(
     const parsed = categoryInputSchema.safeParse(raw);
     if (!parsed.success) return invalid(parsed.error);
     const category = await createCategory(parsed.data);
+    updateTag("catalog");
     revalidatePath("/admin/products");
     revalidatePath("/");
     revalidatePath("/menu");
@@ -52,6 +53,7 @@ export async function deleteCategoryAction(
   try {
     await requireAdmin();
     await deleteCategory(id);
+    updateTag("catalog");
     revalidatePath("/admin/products");
     revalidatePath("/");
     revalidatePath("/menu");

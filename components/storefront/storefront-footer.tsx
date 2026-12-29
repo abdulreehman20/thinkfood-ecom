@@ -32,11 +32,11 @@ export function StorefrontFooter() {
           </ul>
         </div>
 
-        <div>
+        <div className="md:flex md:h-full md:flex-col lg:block">
           <h3 className="font-heading text-sm font-extrabold tracking-wide text-primary">
             Legal
           </h3>
-          <ul className="mt-4 flex flex-col gap-2">
+          <ul className="mt-4 flex flex-col gap-2 md:mt-auto lg:mt-4">
             {footerLegalLinks.map((item) => (
               <li key={item.href}>
                 <Link
@@ -56,12 +56,28 @@ export function StorefrontFooter() {
           </h3>
           <ul className="mt-4 flex flex-col gap-2 text-sm text-white/75">
             {siteConfig.hours.map((row) => (
-              <li key={row.label} className="flex justify-between gap-4">
+              <li
+                key={row.label}
+                className="flex justify-between gap-4 md:hidden lg:flex"
+              >
                 <span>{row.label}</span>
                 <span className="text-right text-white">{row.value}</span>
               </li>
             ))}
-            <li>
+            <li className="md:hidden lg:list-item">
+              <a
+                href={siteConfig.phoneHref}
+                className="transition-colors hover:text-primary"
+              >
+                {siteConfig.phone}
+              </a>
+            </li>
+            <li className="hidden items-baseline gap-x-3 md:flex lg:hidden">
+              {siteConfig.hours.map((row) => (
+                <span key={row.label} className="text-white">
+                  {row.value}
+                </span>
+              ))}
               <a
                 href={siteConfig.phoneHref}
                 className="transition-colors hover:text-primary"

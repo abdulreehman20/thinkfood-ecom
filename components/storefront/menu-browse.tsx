@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon, ShoppingBagIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import * as React from "react";
 import { CatalogProductCard } from "@/components/storefront/catalog-product-card";
 import { CategoryBanner } from "@/components/storefront/category-banner";
@@ -49,9 +49,10 @@ export function MenuBrowse({
   const sectionRef = React.useRef<HTMLElement>(null);
   const { itemCount, totals, hydrated, setOpen: setCartOpen } = useCart();
 
-  const popularProducts = popularSource.filter((product) =>
-    matchesProductQuery(product, query),
-  );
+  const searching = query.trim().length > 0;
+  const searchResults = searching
+    ? products.filter((product) => matchesProductQuery(product, query))
+    : [];
   const cartCount = hydrated ? itemCount : 0;
   const cartTotal = hydrated ? totals.itemsSubtotal : 0;
 
@@ -113,6 +114,7 @@ export function MenuBrowse({
   }, [navTabs]);
 
   React.useEffect(() => {
+    if (searching) return;
     const sectionIds = navTabs.map((tab) => tab.id);
     const elements = sectionIds
       .map((id) => document.getElementById(id))
@@ -141,7 +143,7 @@ export function MenuBrowse({
 
     for (const el of elements) observer.observe(el);
     return () => observer.disconnect();
-  }, [navTabs]);
+  }, [navTabs, searching]);
 
   if (categories.length === 0 && products.length === 0) {
     return (
@@ -184,65 +186,61 @@ export function MenuBrowse({
       </div>
 
       <div className="flex flex-col gap-12 pb-24 sm:gap-14 sm:pb-28">
-        <PopularItems
-          products={popularProducts}
-          onAdd={openProduct}
-          action={
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-lg"
-              className="relative hidden rounded-full bg-brand-black text-white hover:bg-brand-black/90 hover:text-primary md:inline-flex"
-              aria-label={
-                cartCount > 0 ? `Open cart, ${cartCount} items` : "Open cart"
-              }
-              onClick={() => setCartOpen(true)}
-            >
-              <ShoppingBagIcon className="size-4" />
-              {cartCount > 0 ? (
-                <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary font-heading text-[10px] font-extrabold text-primary-foreground">
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-              ) : null}
-            </Button>
-          }
-        />
+        {searching ? (
+          searchResults.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+              No items match your search.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {searchResults.map((product) => (
+                <CatalogProductCard
+                  key={product.id}
+                  product={product}
+                  onAdd={openProduct}
+                />
+              ))}
+            </div>
+          )
+        ) : (
+          <>
+            <PopularItems products={popularSource} onAdd={openProduct} />
 
-        {categories.map((category) => {
-          const categoryProducts = productsForCategory(category);
+            {categories.map((category) => {
+              const categoryProducts = productsForCategory(category);
 
-          return (
-            <section
-              key={category.id}
-              id={category.id}
-              className="scroll-mt-36"
-              aria-labelledby={`${category.id}-heading`}
-            >
-              <CategoryBanner category={category} className="mb-6" />
-              <span id={`${category.id}-heading`} className="sr-only">
-                {category.label}
-              </span>
+              return (
+                <section
+                  key={category.id}
+                  id={category.id}
+                  className="scroll-mt-36"
+                  aria-labelledby={`${category.id}-heading`}
+                >
+                  <CategoryBanner category={category} className="mb-6" />
+                  <span id={`${category.id}-heading`} className="sr-only">
+                    {category.label}
+                  </span>
 
-              {categoryProducts.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                  {query.trim()
-                    ? `No ${category.label.toLowerCase()} items match your search.`
-                    : `No ${category.label.toLowerCase()} items yet.`}
-                </p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {categoryProducts.map((product) => (
-                    <CatalogProductCard
-                      key={product.id}
-                      product={product}
-                      onAdd={openProduct}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
+                  {categoryProducts.length === 0 ? (
+                    <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                      {`No ${category.label.toLowerCase()} items yet.`}
+                    </p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {categoryProducts.map((product) => (
+                        <CatalogProductCard
+                          key={product.id}
+                          product={product}
+                          onAdd={openProduct}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </>
+        )}
       </div>
 
       {chrome ? (

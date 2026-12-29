@@ -54,6 +54,10 @@ export async function bootstrapAdminAction(input?: {
   name?: string;
 }): Promise<ActionResult<{ userId: string }>> {
   try {
+    if (process.env.ADMIN_BOOTSTRAP_ENABLED !== "true") {
+      return fail("Admin bootstrap is locked");
+    }
+
     const adminCount = await countAdmins();
     if (adminCount > 0) {
       return fail("An admin account already exists");

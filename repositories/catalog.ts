@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { cacheLife, cacheTag } from "next/cache";
 import {
   categoryBannerImage,
   toMenuCategory,
@@ -7,7 +8,7 @@ import {
 import type { MenuCategory, MenuProduct } from "@/lib/catalog/types";
 import { db } from "@/lib/db";
 
-const POPULAR_LIMIT = 6;
+const POPULAR_LIMIT = 8;
 
 export type StorefrontCatalog = {
   categories: MenuCategory[];
@@ -37,6 +38,9 @@ const productSelect = {
  */
 
 export async function listStorefrontCategories(): Promise<MenuCategory[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
   const categories = await db.category.findMany({
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
@@ -50,6 +54,9 @@ export async function listStorefrontProducts(params?: {
   categoryId?: string;
   search?: string;
 }): Promise<MenuProduct[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
   const where: Prisma.ProductWhereInput = { isActive: true };
 
   if (params?.categoryId) where.categoryId = params.categoryId;
@@ -83,6 +90,9 @@ export async function getStorefrontProductById(
 export async function listPopularStorefrontProducts(
   limit = POPULAR_LIMIT,
 ): Promise<MenuProduct[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
   const rows = await db.product.findMany({
     where: { isActive: true, isPopular: true },
     select: productSelect,

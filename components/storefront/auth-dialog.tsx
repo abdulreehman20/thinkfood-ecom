@@ -1,5 +1,6 @@
 "use client";
 
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -69,6 +70,7 @@ export function AuthDialog() {
   const [otp, setOtp] = React.useState("");
   const [awaitingOtp, setAwaitingOtp] = React.useState(false);
   const [pendingPhone, setPendingPhone] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
 
   function resetFields() {
     setEmail("");
@@ -78,6 +80,7 @@ export function AuthDialog() {
     setOtp("");
     setAwaitingOtp(false);
     setPendingPhone("");
+    setShowPassword(false);
   }
 
   React.useEffect(() => {
@@ -89,6 +92,7 @@ export function AuthDialog() {
     setOtp("");
     setAwaitingOtp(false);
     setPendingPhone("");
+    setShowPassword(false);
     setMode("signin");
   }, [isOpen]);
 
@@ -196,10 +200,12 @@ export function AuthDialog() {
             parsed.error.issues[0]?.message ?? "Check your details",
           );
         }
-        const available = await ensurePhoneAvailableAction(
-          parsed.data.phoneNumber,
-        );
-        if (!available.ok) throw new Error(available.error);
+        if (parsed.data.phoneNumber) {
+          const available = await ensurePhoneAvailableAction(
+            parsed.data.phoneNumber,
+          );
+          if (!available.ok) throw new Error(available.error);
+        }
         const { error } = await authClient.signUp.email({
           email: parsed.data.email,
           password: parsed.data.password,
@@ -420,7 +426,7 @@ export function AuthDialog() {
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="auth-phone">Phone</Label>
+                  <Label htmlFor="auth-phone">Phone (Optional)</Label>
                   <Input
                     id="auth-phone"
                     type="tel"
@@ -429,24 +435,37 @@ export function AuthDialog() {
                     placeholder="Enter your phone"
                     autoComplete="tel"
                     className="h-11"
-                    required={mode === "signup"}
                   />
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="auth-password">Password</Label>
-                  <Input
-                    id="auth-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete={
-                      mode === "signup" ? "new-password" : "current-password"
-                    }
-                    className="h-11"
-                    required
-                    minLength={8}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="auth-password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      autoComplete={
+                        mode === "signup" ? "new-password" : "current-password"
+                      }
+                      className="h-11 pr-10"
+                      required
+                      minLength={8}
+                    />
+                    <button
+                      type="button"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      onClick={() => setShowPassword((current) => !current)}
+                    >
+                      {showPassword ? (
+                        <EyeOffIcon className="size-4" />
+                      ) : (
+                        <EyeIcon className="size-4" />
+                      )}
+                    </button>
+                  </div>
                   {mode === "signin" ? (
                     <button
                       type="button"

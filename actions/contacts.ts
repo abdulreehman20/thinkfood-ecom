@@ -9,6 +9,8 @@ import {
   ok,
 } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
+import { limitByIp } from "@/lib/rate-limit";
+import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import {
   createContactMessage,
   deleteContactMessage,
@@ -27,11 +29,24 @@ export async function submitContactAction(
   raw: unknown,
 ): Promise<ActionResult<{ id: string }>> {
   try {
+    const limited = await limitByIp("contact", 20, 10 * 60 * 1000);
+    if (!limited.ok) {
+      return fail("Too many messages. Please try again later.");
+    }
     const parsed = contactMessageSchema.safeParse(raw);
     if (!parsed.success) {
       return invalid(parsed.error);
     }
-    const message = await createContactMessage(parsed.data);
+    const captchaOk = await verifyRecaptchaToken(parsed.data.captchaToken);
+    if (!captchaOk) {
+      return fail("Please complete the captcha.");
+    }
+    const message = await createContactMessage({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      message: parsed.data.message,
+    });
     await notifyAdmins({
       type: "contact",
       title: "New contact",

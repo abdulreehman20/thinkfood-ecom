@@ -2,13 +2,16 @@
 
 import { ok } from "@/lib/action-result";
 import { listPublicDeliveryAreas } from "@/repositories/delivery";
-import { getRestaurantOpen, getTaxPercent } from "@/repositories/settings";
+import {
+  getPublicRestaurantOpen,
+  getPublicTaxPercent,
+} from "@/repositories/settings";
 
 export async function getPublicStorefrontSettingsAction() {
   const [areas, taxPercent, isOpen] = await Promise.all([
     listPublicDeliveryAreas(),
-    getTaxPercent(),
-    getRestaurantOpen(),
+    getPublicTaxPercent(),
+    getPublicRestaurantOpen(),
   ]);
   return ok({ areas, taxPercent, isOpen });
 }
@@ -18,5 +21,5 @@ export async function listPublicDeliveryAreasAction() {
 }
 
 export async function getTaxPercentAction() {
-  return ok({ taxPercent: await getTaxPercent() });
+  return ok({ taxPercent: await getPublicTaxPercent() });
 }

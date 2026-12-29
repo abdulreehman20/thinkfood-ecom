@@ -45,7 +45,10 @@ export function HeroSlider({ className }: HeroSliderProps) {
 
   return (
     <section
-      className={cn("relative mx-auto w-[92%] max-w-7xl md:w-[80%]", className)}
+      className={cn(
+        "relative mx-auto w-[92%] max-w-7xl overflow-x-clip md:w-full md:px-6 md:touch-pan-y lg:w-[80%] lg:px-0 lg:touch-auto",
+        className,
+      )}
       aria-label="Promotional banners"
     >
       <Carousel
@@ -56,7 +59,7 @@ export function HeroSlider({ className }: HeroSliderProps) {
         <CarouselContent className="-ml-0">
           {heroSlides.map((slide) => (
             <CarouselItem key={slide.id} className="pl-0">
-              <div className="relative h-[30vh] min-h-40 overflow-hidden rounded-2xl bg-brand-black shadow-lg md:h-[70vh] md:min-h-[22rem] md:rounded-3xl">
+              <div className="relative h-[30vh] min-h-40 overflow-hidden rounded-2xl bg-brand-black shadow-lg md:aspect-[16/9] md:h-auto md:min-h-0 md:rounded-3xl lg:aspect-auto lg:h-[70vh] lg:min-h-[22rem]">
                 <Image
                   src={slide.src}
                   alt={slide.alt}

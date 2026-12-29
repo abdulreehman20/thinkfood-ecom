@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   type ActionResult,
   fail,
@@ -27,6 +27,7 @@ import {
 } from "@/validations/product";
 
 function revalidateProducts() {
+  updateTag("catalog");
   revalidatePath("/admin/products");
   revalidatePath("/admin/dashboard");
   revalidatePath("/");

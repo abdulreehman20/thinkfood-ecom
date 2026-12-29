@@ -4,7 +4,7 @@ export function MenuBrowseSkeleton() {
   return (
     <section className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
       <Skeleton className="h-36 rounded-3xl" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3 lg:grid-cols-4 lg:gap-4">
         {["a", "b", "c", "d"].map((key) => (
           <Skeleton key={key} className="aspect-square rounded-xl" />
         ))}

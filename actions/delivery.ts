@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import {
   type ActionResult,
@@ -27,6 +27,7 @@ const deliveryAreaUpdateSchema = deliveryAreaInputSchema.extend({
 });
 
 function revalidateDelivery() {
+  updateTag("delivery");
   revalidatePath("/admin/delivery");
   revalidatePath("/admin/dashboard");
   revalidatePath("/");

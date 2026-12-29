@@ -27,7 +27,7 @@ bunx prisma migrate dev --name init
 # optional: bunx prisma db seed
 ```
 
-3. Bootstrap the **only** admin (works only when zero `ADMIN` users exist):
+3. Bootstrap the **only** admin (works only when `ADMIN_BOOTSTRAP_ENABLED=true` and zero `ADMIN` users exist). Turn the flag off again after the first admin is created:
 
 ```ts
 // Call once from a server console / temporary script:

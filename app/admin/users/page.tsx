@@ -179,7 +179,6 @@ export default function AdminUsersPage() {
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Phone</TableHead>
-              <TableHead>Address</TableHead>
               <TableHead>Orders</TableHead>
               <TableHead>Items</TableHead>
               <TableHead className="w-12">
@@ -191,7 +190,7 @@ export default function AdminUsersPage() {
             {items.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={6}
                   className="h-24 text-center text-muted-foreground"
                 >
                   No customers yet.
@@ -203,9 +202,6 @@ export default function AdminUsersPage() {
                   <TableCell className="font-medium">{user.name}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.phone ?? "—"}</TableCell>
-                  <TableCell className="max-w-48 truncate">
-                    {user.address ?? "—"}
-                  </TableCell>
                   <TableCell>{user.totalOrders}</TableCell>
                   <TableCell>{user.totalItemsPurchased}</TableCell>
                   <TableCell>

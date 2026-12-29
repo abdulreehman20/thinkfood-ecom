@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { DEFAULT_TAX_PERCENT } from "@/lib/utils/order-pricing";
 
@@ -17,6 +18,20 @@ export async function getTaxPercent() {
 export async function getRestaurantOpen() {
   const settings = await getStoreSettings();
   return settings.isOpen;
+}
+
+export async function getPublicTaxPercent() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("settings");
+  return getTaxPercent();
+}
+
+export async function getPublicRestaurantOpen() {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag("settings");
+  return getRestaurantOpen();
 }
 
 export async function upsertRestaurantOpen(isOpen: boolean) {

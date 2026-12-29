@@ -20,6 +20,20 @@ export const auth = betterAuth({
     process.env.NEXT_PUBLIC_APP_URL,
   ].filter((origin): origin is string => Boolean(origin)),
   secret: process.env.BETTER_AUTH_SECRET,
+  rateLimit: {
+    enabled: true,
+    storage: "memory",
+    customRules: {
+      "/sign-in/email": { window: 900, max: 15 },
+      "/sign-in/phone-number": { window: 900, max: 15 },
+      "/sign-up/email": { window: 3600, max: 20 },
+      "/email-otp/send-verification-otp": { window: 600, max: 20 },
+      "/email-otp/verify-email": { window: 600, max: 20 },
+      "/phone-number/send-otp": { window: 600, max: 20 },
+      "/request-password-reset": { window: 900, max: 15 },
+      "/email-otp/request-password-reset": { window: 900, max: 15 },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -97,9 +111,8 @@ export const auth = betterAuth({
       },
     }),
     phoneNumber({
-      sendOTP: async ({ phoneNumber: phone, code }) => {
-        // Stub SMS — log in development only
-        console.info("[auth] phone OTP", phone, code);
+      sendOTP: async () => {
+        // Stub SMS — do not log phone numbers or OTP codes.
       },
       signUpOnVerification: {
         getTempEmail: (phone) =>
